@@ -41,6 +41,7 @@ def editable_content(request: Request,kind: str,slug: str,if_match: str | None) 
 
 
 def commit_content(request: Request,response: Response,kind: str,slug: str,data: dict,if_match: str) -> dict:
+    previous = current_document(request, kind, slug)
     try:
         payload = validated_document(data)
     except ValidationError as error:
@@ -52,7 +53,7 @@ def commit_content(request: Request,response: Response,kind: str,slug: str,data:
         raise HTTPException(404,'Content not found') from error
     except ContentPreconditionFailed as error:
         raise HTTPException(412,'Content has changed; read its current ETag and retry') from error
-    request.app.state.page_cache.invalidate_tenant(request.state.tenant.id)
+    request.app.state.page_cache.invalidate_content(request.state.tenant.id, previous, saved)
     response.headers['ETag'] = document_etag(saved)
     return saved
 
@@ -66,7 +67,7 @@ def create_content(request: Request,response: Response,document: ContentDocument
         saved = request.state.database.create_content(data)
     except ContentAlreadyExists as error:
         raise HTTPException(409,'Content already exists with this type and slug') from error
-    request.app.state.page_cache.invalidate_tenant(request.state.tenant.id)
+    request.app.state.page_cache.invalidate_content(request.state.tenant.id, None, saved)
     response.headers['ETag'] = document_etag(saved)
     response.headers['Location'] = f"/api/content/{saved['kind']}/{saved['slug']}"
     return saved
@@ -105,12 +106,12 @@ def patch_content(request: Request,response: Response,kind: ContentKind,slug: st
 @router.delete('/{kind}/{slug}', status_code=204, dependencies=[Depends(require_api_key)])
 def delete_content(request: Request, kind: ContentKind, slug: str,
                    if_match: Annotated[str | None, Header()] = None):
-    editable_content(request, kind, slug, if_match)
+    previous = editable_content(request, kind, slug, if_match)
     try:
         request.state.database.delete_content(kind, slug, expected_etag=if_match)
     except ContentNotFound as error:
         raise HTTPException(404, 'Content not found') from error
     except ContentPreconditionFailed as error:
         raise HTTPException(412, 'Content has changed; read its current ETag and retry') from error
-    request.app.state.page_cache.invalidate_tenant(request.state.tenant.id)
+    request.app.state.page_cache.invalidate_content(request.state.tenant.id, previous, None)
     return Response(status_code=204)

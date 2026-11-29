@@ -19,7 +19,6 @@
         {% if story.get('model') %}<div><dt class="text-xs text-muted">Model</dt><dd class="mt-1 font-medium wrap-anywhere">{{ story.model }}</dd></div>{% endif %}
       </dl>
       {% endif %}
-      <p class="mt-6 text-base leading-8 text-muted wrap-anywhere">{{ story.summary }}</p>
       {% if story.get('price') or story.get('availability') or story.get('purchase_url') %}
       <div class="mt-7 border-t border-ink/10 pt-6">
         {% if story.get('price') %}<p class="flex flex-wrap items-baseline gap-2"><span class="text-xs font-medium text-muted">{{ story.price.currency }}</span><span class="font-editorial text-4xl tracking-[-1px]">{{ story.price.amount }}</span></p>{% endif %}

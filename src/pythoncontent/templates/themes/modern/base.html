@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="{{ url_for('static', path=site_theme.css_path) }}?v={{ site_theme.version }}">
   <script src="{{ url_for('static', path='images.js') }}"></script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23292d79'/%3E%3Cpath d='M9 23V9h7a5 5 0 010 10h-3v4zm4-8h3a1 1 0 000-2h-3z' fill='white'/%3E%3C/svg%3E">
+  {% include '_site_integrations_head.html' %}
 </head>
 <body class="bg-paper text-ink font-sans modern-site" data-theme="modern">
   <a href="#main" class="modern-skip">Skip to content</a>
@@ -26,6 +27,7 @@
   </header>
   <div class="modern-shell">
     <main id="main">{% block content %}{% endblock %}</main>
+    {% include '_site_integrations_body.html' %}
     <footer class="modern-footer"><div><a href="/" class="modern-brand">{{ site_theme.name }}<span class="modern-brand-dot" aria-hidden="true">●</span></a><p>New people. New perspectives.</p></div><nav aria-label="Footer navigation"><a href="{{ url_for('about') }}">About</a><a href="{{ url_for('contact') }}">Contact</a><a href="{{ url_for('terms_page') }}">Terms of use</a><a href="{{ url_for('privacy_page') }}">Privacy policy</a><a href="#main">Back to top ↑</a></nav></footer>
   </div>
 </body>

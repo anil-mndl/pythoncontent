@@ -1,6 +1,7 @@
 """FastAPI entry point for the new Python project."""
 
 from contextlib import asynccontextmanager
+import asyncio
 import os
 from pathlib import Path
 from types import MappingProxyType
@@ -18,6 +19,7 @@ from pythoncontent.content_versions import document_etag
 from pythoncontent.editing_api import router as editing_router
 from pythoncontent.runtime import create_runtime
 from pythoncontent.site_runtime import SiteRuntimeRegistry
+from pythoncontent.site_integrations import SiteIntegrations
 from pythoncontent.rendering import templates
 from pythoncontent.themes import get_theme
 from pythoncontent.agent_keys import build_agent_key_store
@@ -159,6 +161,10 @@ def create_app(*, tenants=None, site_runtimes=None, environ=None):
         value = env.get('TENANTS', '').strip()
         tenants = TenantRegistry.from_json(value) if value else TenantRegistry.from_json(
             '[{"id":"default","name":"pythoncontent","domains":["localhost","127.0.0.1","::1","testserver"]}]')
+    integrations = MappingProxyType({
+        tenant.id: SiteIntegrations.from_environment(tenant.integrations_prefix, env)
+        for tenant in tenants.tenants
+    })
     legacy_runtime = None
     if site_runtimes is None:
         # Keep the explicitly selected legacy mock harness usable. Real sites
@@ -174,6 +180,11 @@ def create_app(*, tenants=None, site_runtimes=None, environ=None):
         try:
             yield
         finally:
+            tasks = tuple(getattr(application.state, 'page_cache_tasks', ()))
+            for task in tasks:
+                task.cancel()
+            if tasks:
+                await asyncio.gather(*tasks, return_exceptions=True)
             if site_runtimes is not None:
                 site_runtimes.close()
             elif legacy_runtime.engine is not None:
@@ -181,6 +192,7 @@ def create_app(*, tenants=None, site_runtimes=None, environ=None):
 
     application = FastAPI(title='pythoncontent', version='0.1.0', lifespan=lifespan)
     application.state.tenants = tenants
+    application.state.site_integrations = integrations
     application.state.site_runtimes = site_runtimes
     application.state.owner_keys = (
         None if legacy_runtime is not None and environ is None else MappingProxyType({

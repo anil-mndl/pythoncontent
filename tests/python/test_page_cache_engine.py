@@ -7,6 +7,7 @@ from types import SimpleNamespace
 import pytest
 
 from pythoncontent.page_cache import CachedPage, PageCache, PageCacheMiddleware
+from pythoncontent.themes import get_theme
 
 
 def key(tenant="alpha", host=b"alpha.test", path=b"/", query=b"", scheme="http"):
@@ -169,6 +170,22 @@ def test_environment_configuration(monkeypatch):
     assert cache.max_page_bytes == 10
 
 
+def test_low_traffic_defaults_retain_pages_for_a_day(monkeypatch):
+    for suffix in ('TTL_SECONDS', 'MAX_ENTRIES', 'MAX_BYTES', 'MAX_PAGE_BYTES'):
+        monkeypatch.delenv('PAGE_CACHE_' + suffix, raising=False)
+    now = [0.0]
+    cache = PageCache(clock=lambda: now[0])
+    assert put(cache, key())
+    now[0] = 23 * 3600
+    assert cache.lookup(key())[0] is not None
+    now[0] = 24 * 3600
+    assert cache.lookup(key())[0] is None
+    configured = PageCache.from_environment()
+    assert configured.ttl_seconds == 86400
+    assert configured.max_entries == cache.max_entries == 2048
+    assert configured.max_bytes == 64 * 1024**2
+
+
 @pytest.mark.parametrize("suffix,value", [
     ("TTL_SECONDS", "nan"), ("TTL_SECONDS", "inf"), ("TTL_SECONDS", "-1"),
     ("MAX_ENTRIES", "0"), ("MAX_BYTES", "2.5"), ("MAX_PAGE_BYTES", "no"),
@@ -190,6 +207,10 @@ def scope(cache, *, path="/", method="GET", headers=(), tenant="alpha", query=b"
 
 
 def run(middleware, request_scope):
+    return asyncio.run(invoke(middleware, request_scope))
+
+
+async def invoke(middleware, request_scope):
     messages = []
 
     async def receive():
@@ -198,7 +219,7 @@ def run(middleware, request_scope):
     async def send(message):
         messages.append(message)
 
-    asyncio.run(middleware(request_scope, receive, send))
+    await middleware(request_scope, receive, send)
     return messages
 
 
@@ -395,3 +416,344 @@ def test_dynamic_app_cache_and_exact_raw_key_dimensions():
     request_scope["app"].state.page_cache = PageCache()
     assert diagnostic(run(middleware, request_scope)) == b"MISS"
     assert len(calls) == 7
+
+
+def test_concurrent_misses_share_one_complete_render():
+    async def scenario():
+        cache = PageCache()
+        entered, release = asyncio.Event(), asyncio.Event()
+        calls = []
+
+        async def app(request_scope, receive, send):
+            calls.append(request_scope)
+            entered.set()
+            await release.wait()
+            await send({'type': 'http.response.start', 'status': 200, 'headers': [(b'content-type', b'text/html')]})
+            await send({'type': 'http.response.body', 'body': b'complete page'})
+
+        middleware = PageCacheMiddleware(app)
+        async def request():
+            messages = []
+            async def receive():
+                return {'type': 'http.request', 'body': b''}
+            async def send(message):
+                messages.append(message)
+            await middleware(scope(cache), receive, send)
+            return messages
+
+        leader = asyncio.create_task(request())
+        await entered.wait()
+        followers = [asyncio.create_task(request()) for _ in range(8)]
+        # Schedule followers while the first render is still in progress.
+        await asyncio.sleep(0)
+        release.set()
+        responses = await asyncio.gather(leader, *followers)
+        assert len(calls) == 1
+        assert [diagnostic(response) for response in responses] == [b'MISS'] + [b'HIT'] * 8
+        assert all(response[-1]['body'] == b'complete page' for response in responses)
+
+    asyncio.run(asyncio.wait_for(scenario(), timeout=2))
+
+
+@pytest.mark.parametrize('cancel_leader', [False, True])
+def test_failed_or_cancelled_build_releases_waiters(cancel_leader):
+    async def scenario():
+        cache = PageCache()
+        entered, release = asyncio.Event(), asyncio.Event()
+        calls = []
+
+        async def app(request_scope, receive, send):
+            calls.append(request_scope)
+            if len(calls) == 1:
+                entered.set()
+                await release.wait()
+                raise RuntimeError('first render failed')
+            await send({'type': 'http.response.start', 'status': 200, 'headers': [(b'content-type', b'text/html')]})
+            await send({'type': 'http.response.body', 'body': b'rebuilt'})
+
+        middleware = PageCacheMiddleware(app)
+        async def request():
+            messages = []
+            async def receive():
+                return {'type': 'http.request', 'body': b''}
+            async def send(message):
+                messages.append(message)
+            await middleware(scope(cache), receive, send)
+            return messages
+
+        leader = asyncio.create_task(request())
+        await entered.wait()
+        follower = asyncio.create_task(request())
+        await asyncio.sleep(0)
+        if cancel_leader:
+            leader.cancel()
+        else:
+            release.set()
+        with pytest.raises(asyncio.CancelledError if cancel_leader else RuntimeError):
+            await leader
+        assert (await follower)[-1]['body'] == b'rebuilt'
+        assert diagnostic(await request()) == b'HIT'
+        assert len(calls) == 2
+
+    asyncio.run(asyncio.wait_for(scenario(), timeout=2))
+
+
+def test_invalidation_allows_fresh_build_while_old_render_is_in_progress():
+    async def scenario():
+        cache = PageCache()
+        entered, release = asyncio.Event(), asyncio.Event()
+        calls = []
+
+        async def app(request_scope, receive, send):
+            calls.append(request_scope)
+            body = b'fresh'
+            if len(calls) == 1:
+                entered.set()
+                await release.wait()
+                body = b'old'
+            await send({'type': 'http.response.start', 'status': 200, 'headers': [(b'content-type', b'text/html')]})
+            await send({'type': 'http.response.body', 'body': body})
+
+        middleware = PageCacheMiddleware(app)
+        async def request():
+            messages = []
+            async def receive():
+                return {'type': 'http.request', 'body': b''}
+            async def send(message):
+                messages.append(message)
+            await middleware(scope(cache), receive, send)
+            return messages
+
+        old = asyncio.create_task(request())
+        await entered.wait()
+        cache.invalidate_tenant('alpha')
+        assert (await request())[-1]['body'] == b'fresh'
+        release.set()
+        assert (await old)[-1]['body'] == b'old'
+        current = await request()
+        assert diagnostic(current) == b'HIT'
+        assert current[-1]['body'] == b'fresh'
+
+    asyncio.run(asyncio.wait_for(scenario(), timeout=2))
+
+
+@pytest.mark.parametrize('variant', [
+    {'path': '/biography/other'}, {'tenant': 'beta'}, {'query': b'page=2'},
+])
+def test_other_urls_and_tenants_can_render_while_a_page_is_building(variant):
+    async def scenario():
+        cache = PageCache()
+        entered, release = asyncio.Event(), asyncio.Event()
+        calls = []
+
+        async def app(request_scope, receive, send):
+            calls.append(request_scope)
+            if len(calls) == 1:
+                entered.set()
+                await release.wait()
+            await send({'type': 'http.response.start', 'status': 200, 'headers': [(b'content-type', b'text/html')]})
+            await send({'type': 'http.response.body', 'body': b'page'})
+
+        middleware = PageCacheMiddleware(app)
+        async def request(**kwargs):
+            async def receive():
+                return {'type': 'http.request', 'body': b''}
+            async def send(message):
+                pass
+            await middleware(scope(cache, **kwargs), receive, send)
+
+        first = asyncio.create_task(request())
+        await entered.wait()
+        await request(**variant)
+        assert len(calls) == 2
+        release.set()
+        await first
+        assert not middleware._builds
+
+    asyncio.run(asyncio.wait_for(scenario(), timeout=2))
+
+
+def test_cancelling_a_waiter_leaves_the_shared_build_running():
+    async def scenario():
+        cache = PageCache()
+        entered, release = asyncio.Event(), asyncio.Event()
+        calls = []
+
+        async def app(request_scope, receive, send):
+            calls.append(request_scope)
+            entered.set()
+            await release.wait()
+            await send({'type': 'http.response.start', 'status': 200, 'headers': [(b'content-type', b'text/html')]})
+            await send({'type': 'http.response.body', 'body': b'page'})
+
+        middleware = PageCacheMiddleware(app)
+        async def request():
+            messages = []
+            async def receive():
+                return {'type': 'http.request', 'body': b''}
+            async def send(message):
+                messages.append(message)
+            await middleware(scope(cache), receive, send)
+            return messages
+
+        leader = asyncio.create_task(request())
+        await entered.wait()
+        waiter = asyncio.create_task(request())
+        await asyncio.sleep(0)
+        waiter.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await waiter
+        release.set()
+        assert diagnostic(await leader) == b'MISS'
+        assert diagnostic(await request()) == b'HIT'
+        assert len(calls) == 1
+        assert not middleware._builds
+
+    asyncio.run(asyncio.wait_for(scenario(), timeout=2))
+
+
+def test_near_expiry_hit_is_served_before_one_background_refresh():
+    async def scenario():
+        now = [0.0]
+        cache = PageCache(ttl_seconds=10, refresh_ahead_seconds=3, stale_seconds=5, clock=lambda: now[0])
+        started, release = asyncio.Event(), asyncio.Event()
+        calls = []
+        async def app(request_scope, receive, send):
+            calls.append(request_scope)
+            body = b'original'
+            if len(calls) > 1:
+                started.set()
+                await release.wait()
+                body = b'refreshed'
+            await send({'type':'http.response.start','status':200,'headers':[(b'content-type',b'text/html')]})
+            await send({'type':'http.response.body','body':body})
+        middleware = PageCacheMiddleware(app)
+        request_scope = scope(cache)
+        assert diagnostic(await invoke(middleware, request_scope)) == b'MISS'
+        now[0] = 7
+        hit = await invoke(middleware, request_scope)
+        assert diagnostic(hit) == b'HIT' and hit[-1]['body'] == b'original'
+        await started.wait()
+        # The next visitors also get the old page while the refresh is blocked,
+        # including just after its original expiry (within the grace period).
+        for moment in (8, 10, 11):
+            now[0] = moment
+            assert (await invoke(middleware, request_scope))[-1]['body'] == b'original'
+        assert len(calls) == 2
+        release.set()
+        await asyncio.gather(*request_scope['app'].state.page_cache_tasks)
+        assert (await invoke(middleware, request_scope))[-1]['body'] == b'refreshed'
+        assert len(calls) == 2
+        assert not middleware._builds
+    asyncio.run(asyncio.wait_for(scenario(), timeout=2))
+
+
+@pytest.mark.parametrize('failure', ['exception', 'http-error'])
+def test_failed_refresh_keeps_cached_page_without_extending_its_lifetime(failure):
+    async def scenario():
+        now = [0.0]
+        cache = PageCache(ttl_seconds=10, refresh_ahead_seconds=3, stale_seconds=5, clock=lambda: now[0])
+        calls = []
+        async def app(request_scope, receive, send):
+            calls.append(request_scope)
+            if len(calls) == 2 and failure == 'exception':
+                raise RuntimeError('refresh failed')
+            status = 503 if len(calls) == 2 else 200
+            await send({'type':'http.response.start','status':status,'headers':[(b'content-type',b'text/html')]})
+            await send({'type':'http.response.body','body':b'old' if len(calls)==1 else b'new'})
+        middleware = PageCacheMiddleware(app)
+        request_scope = scope(cache)
+        await invoke(middleware, request_scope)
+        now[0] = 7
+        assert (await invoke(middleware, request_scope))[-1]['body'] == b'old'
+        await asyncio.gather(*request_scope['app'].state.page_cache_tasks)
+        now[0] = 11
+        assert cache.lookup(key(scheme='http:editorial:' + get_theme('editorial').version), allow_stale=True)[0].body == b'old'
+        now[0] = 15
+        fresh = await invoke(middleware, request_scope)
+        assert diagnostic(fresh) == b'MISS' and fresh[-1]['body'] == b'new'
+        assert not middleware._builds
+    asyncio.run(asyncio.wait_for(scenario(), timeout=2))
+
+
+def test_edit_during_background_refresh_cannot_restore_invalidated_page():
+    async def scenario():
+        from pythoncontent.mock_data import sample_documents
+        document = next(document for document in sample_documents().values() if document['slug'] == 'elon-musk')
+        now = [0.0]
+        cache = PageCache(ttl_seconds=10, refresh_ahead_seconds=3, clock=lambda: now[0])
+        started, release = asyncio.Event(), asyncio.Event()
+        calls = []
+        async def app(request_scope, receive, send):
+            calls.append(request_scope)
+            if len(calls) == 2:
+                started.set()
+                await release.wait()
+            await send({'type':'http.response.start','status':200,'headers':[(b'content-type',b'text/html')]})
+            await send({'type':'http.response.body','body':str(len(calls)).encode()})
+        middleware = PageCacheMiddleware(app)
+        request_scope = scope(cache, path='/biography/elon-musk')
+        await invoke(middleware, request_scope)
+        now[0] = 7
+        await invoke(middleware, request_scope)
+        await started.wait()
+        cache.invalidate_content('alpha', document, document)
+        fresh = await invoke(middleware, request_scope)
+        assert diagnostic(fresh) == b'MISS' and fresh[-1]['body'] == b'3'
+        release.set()
+        await asyncio.gather(*request_scope['app'].state.page_cache_tasks)
+        current = await invoke(middleware, request_scope)
+        assert diagnostic(current) == b'HIT' and current[-1]['body'] == b'3'
+        assert len(calls) == 3
+    asyncio.run(asyncio.wait_for(scenario(), timeout=2))
+
+
+@pytest.mark.parametrize('field', ['refresh_ahead_seconds', 'stale_seconds'])
+@pytest.mark.parametrize('value', [-1, float('nan'), float('inf'), True])
+def test_invalid_refresh_settings_fail(field, value):
+    with pytest.raises(ValueError, match=field):
+        PageCache(**{field:value})
+
+
+@pytest.mark.parametrize('suffix', ['REFRESH_AHEAD_SECONDS', 'STALE_SECONDS'])
+def test_refresh_configuration_is_validated(monkeypatch, suffix):
+    monkeypatch.setenv('PAGE_CACHE_' + suffix, 'invalid')
+    with pytest.raises(ValueError, match='PAGE_CACHE_' + suffix):
+        PageCache.from_environment()
+
+
+def test_cancelled_refresh_waits_for_sync_database_work_to_finish():
+    from threading import Event
+    from starlette.concurrency import run_in_threadpool
+    async def scenario():
+        now = [0.0]
+        cache = PageCache(ttl_seconds=10, refresh_ahead_seconds=3, clock=lambda: now[0])
+        started, release, worker_finished = Event(), Event(), Event()
+        calls = []
+        def database_work():
+            started.set()
+            release.wait(timeout=2)
+            worker_finished.set()
+        async def app(request_scope, receive, send):
+            calls.append(request_scope)
+            if len(calls) > 1:
+                await run_in_threadpool(database_work)
+            await send({'type':'http.response.start','status':200,'headers':[(b'content-type',b'text/html')]})
+            await send({'type':'http.response.body','body':b'page'})
+        middleware = PageCacheMiddleware(app)
+        request_scope = scope(cache)
+        await invoke(middleware, request_scope)
+        now[0] = 7
+        await invoke(middleware, request_scope)
+        while not started.is_set():
+            await asyncio.sleep(0)
+        task = next(iter(request_scope['app'].state.page_cache_tasks))
+        task.cancel()
+        await asyncio.sleep(0)
+        await asyncio.sleep(0)
+        assert not task.done()
+        release.set()
+        await asyncio.gather(task, return_exceptions=True)
+        assert worker_finished.is_set()
+        assert not middleware._builds
+    asyncio.run(asyncio.wait_for(scenario(), timeout=3))

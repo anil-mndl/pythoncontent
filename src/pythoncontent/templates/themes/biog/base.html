@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="{{ url_for('static', path=site_theme.css_path) }}?v={{ site_theme.version }}">
   <script src="{{ url_for('static', path='images.js') }}"></script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232463a6'/%3E%3Cpath d='M8 7v18h8a6 6 0 000-12h-4V7zm4 10h4a2 2 0 010 4h-4z' fill='white'/%3E%3C/svg%3E">
+  {% include '_site_integrations_head.html' %}
 </head>
 <body class="biog-site bg-paper font-sans text-ink" data-theme="biog">
   <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-lg focus:bg-forest focus:px-5 focus:py-3 focus:text-white">Skip to content</a>
@@ -29,6 +30,7 @@
     </div>
   </header>
   <main id="main" class="mx-auto max-w-7xl px-5 sm:px-8">{% block content %}{% endblock %}</main>
+  {% include '_site_integrations_body.html' %}
   <footer class="mt-8 border-t border-ink/10 bg-mist">
     <div class="mx-auto grid max-w-7xl gap-8 px-5 py-12 sm:px-8 md:grid-cols-[1fr_auto]">
       <div><a href="/" aria-label="{{ site_theme.name }} home" class="biog-brand">{% include '_brand.html' %}</a><p class="mt-4 max-w-sm text-sm leading-7 text-muted">The lives behind the names.<br>Explore a world of people, one biography at a time.</p></div>

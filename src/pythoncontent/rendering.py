@@ -12,6 +12,7 @@ from pythoncontent.catalog import category_slug
 from pythoncontent.themes import TEMPLATE_DIR, THEMES, get_theme
 from pythoncontent.legacy_media import legacy_image_url
 from pythoncontent.inline_links import linked_paragraph
+from pythoncontent.page_dependencies import rendering_dependencies
 
 
 def canonical_url(url):
@@ -62,6 +63,8 @@ class ThemeRenderer:
         tenant = getattr(state, "tenant", None)
         theme = get_theme(getattr(state, "theme", getattr(tenant, "theme", "editorial")))
         data = dict(context or {})
+        if state is not None:
+            state.page_dependencies = rendering_dependencies(data)
         data["request"] = request
         data["site_theme"] = SiteTheme(theme.id, theme.version, theme.css_path,
                                        getattr(tenant, "name", "pythoncontent"))

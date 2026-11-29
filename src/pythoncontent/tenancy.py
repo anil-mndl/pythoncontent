@@ -11,6 +11,7 @@ from typing import Annotated, Literal, Mapping
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
+from pythoncontent.site_integrations import DISABLED_INTEGRATIONS
 
 
 def normalize_domain(value: str) -> str:
@@ -68,7 +69,12 @@ class Tenant(BaseModel):
     domains: Annotated[tuple[str, ...], Field(min_length=1)]
     api_key_env: Annotated[str, Field(pattern=r"^[A-Z][A-Z0-9_]*$", max_length=100)]
     database_env_prefix: Annotated[str, Field(pattern=r"^[A-Z][A-Z0-9_]*$", max_length=100)] | None = None
+    integrations_env_prefix: Annotated[str, Field(pattern=r"^[A-Z][A-Z0-9_]*$", max_length=100)] | None = None
     theme: Literal["editorial", "modern", "biog"] = "editorial"
+
+    @property
+    def integrations_prefix(self) -> str:
+        return self.integrations_env_prefix or self.database_env_prefix or self.id.upper().replace('-', '_')
 
     @model_validator(mode="before")
     @classmethod
@@ -96,12 +102,15 @@ class TenantRegistry:
     def __post_init__(self):
         if not self.tenants:
             raise ValueError("Configure at least one tenant")
-        domains, ids, keys, prefixes = {}, set(), set(), set()
+        domains, ids, keys, prefixes, integration_prefixes = {}, set(), set(), set(), set()
         for tenant in self.tenants:
             if tenant.id in ids or tenant.api_key_env in keys:
                 raise ValueError("Tenant IDs and API-key environment variables must be unique")
             ids.add(tenant.id)
             keys.add(tenant.api_key_env)
+            if tenant.integrations_prefix in integration_prefixes:
+                raise ValueError('Site integration environment prefixes must be unique')
+            integration_prefixes.add(tenant.integrations_prefix)
             if tenant.database_env_prefix is not None:
                 if tenant.database_env_prefix in prefixes:
                     raise ValueError("Site database environment prefixes must be unique")
@@ -154,6 +163,8 @@ class TenantMiddleware:
             return
         state = scope.setdefault("state", {})
         state["tenant"] = tenant
+        integrations = getattr(scope['app'].state, 'site_integrations', {})
+        state['site_integrations'] = integrations.get(tenant.id, DISABLED_INTEGRATIONS)
         registry = getattr(scope["app"].state, "site_runtimes", None)
         if registry is not None:
             runtime = registry.get(tenant.id)

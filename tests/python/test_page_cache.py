@@ -90,13 +90,16 @@ def test_domains_tenants_ports_and_schemes_keep_separate_response_entries(client
     assert client.get('/',headers={'Host':'unknown.example'}).status_code==404
 
 
-def test_successful_edit_invalidates_all_tenant_pages_and_aliases(client,monkeypatch):
+def test_successful_edit_invalidates_dependent_pages_and_aliases_only(client,monkeypatch):
     configure_two_tenants(monkeypatch)
-    urls=['/','/biography/elon-musk','/search?q=Elon','/categories','/biography/elon-musk/timeline']
+    urls=['/','/biography/elon-musk','/search?q=Elon','/biography/elon-musk/timeline']
+    preserved=['/about','/contact','/categories','/search?q=Stevie','/category/music']
     for host in ('a.example','www.a.example'):
         for url in urls:
             assert client.get(url,headers={'Host':host}).headers.get('X-Page-Cache')=='MISS'
             assert client.get(url,headers={'Host':host}).headers['X-Page-Cache']=='HIT'
+        for url in preserved:
+            assert client.get(url,headers={'Host':host}).headers['X-Page-Cache']=='MISS'
     assert client.get('/',headers={'Host':'b.example'}).headers['X-Page-Cache']=='MISS'
     current=client.get('/api/biographies/elon-musk',headers={'Host':'a.example'})
     edit=client.patch('/api/biographies/elon-musk',json={'name':'Elon Updated','intro':'Fresh biography text'},headers={'Host':'a.example','X-API-Key':'key-a','If-Match':current.headers['etag']})
@@ -105,7 +108,9 @@ def test_successful_edit_invalidates_all_tenant_pages_and_aliases(client,monkeyp
         for url in urls:
             response=client.get(url,headers={'Host':host})
             assert response.headers['X-Page-Cache']=='MISS'
-        assert 'Fresh biography text' in client.get('/biography/elon-musk',headers={'Host':host}).text
+        assert 'Elon Updated' in client.get('/biography/elon-musk',headers={'Host':host}).text
+        for url in preserved:
+            assert client.get(url,headers={'Host':host}).headers['X-Page-Cache']=='HIT',url
     assert client.get('/',headers={'Host':'b.example'}).headers['X-Page-Cache']=='HIT'
 
 
@@ -154,6 +159,31 @@ def test_credential_and_explicit_cache_bypass_does_not_replace_entry(client,head
     assert client.get('/biography/elon-musk').headers['X-Page-Cache']=='HIT'
 
 
+@pytest.mark.parametrize('cookies', [
+    '__cf_bm=edge-token', 'cf_clearance=edge-token',
+    '__cf_bm=edge-token; cf_clearance=clearance-token',
+])
+def test_edge_cookies_allow_public_page_cache_hits(client, cookies, monkeypatch):
+    first = client.get('/biography/elon-musk', headers={'Cookie': cookies})
+    assert first.headers['X-Page-Cache'] == 'MISS'
+    def forbidden(*args, **kwargs):
+        raise AssertionError('Edge cookies must not force another database read')
+    monkeypatch.setattr(app.state.database, 'get_by_slug', forbidden)
+    second = client.get('/biography/elon-musk', headers={'Cookie': cookies})
+    assert second.headers['X-Page-Cache'] == 'HIT'
+    assert second.content == first.content
+
+
+@pytest.mark.parametrize('cookies', [
+    '__cf_bm=edge-token; session=private',
+    '__cf_bm=edge-token; preferences=private',
+    '__cf_bm=edge-token; malformed',
+    '__cf_bm="edge-token"',
+])
+def test_unknown_or_malformed_cookies_still_bypass(client, cookies):
+    assert client.get('/biography/elon-musk', headers={'Cookie': cookies}).headers['X-Page-Cache'] == 'BYPASS'
+
+
 def test_errors_redirects_json_docs_and_static_assets_are_never_hits(client):
     with TestClient(app,follow_redirects=False) as client:
         for path in ('/biography/missing','/search?q=Elon&page=999','/search?page=-1','/category','/?q=Elon','/health','/api/biographies/elon-musk','/docs','/openapi.json','/static/site.css','/static/contact.js'):
@@ -166,7 +196,7 @@ def test_errors_redirects_json_docs_and_static_assets_are_never_hits(client):
 def test_cache_expiry_and_disabled_cache_rebuild_pages(client,monkeypatch):
     from pythoncontent.page_cache import PageCache
     now=[0]
-    monkeypatch.setattr(app.state,'page_cache',PageCache(ttl_seconds=3,clock=lambda:now[0]))
+    monkeypatch.setattr(app.state,'page_cache',PageCache(ttl_seconds=3,stale_seconds=0,clock=lambda:now[0]))
     assert client.get('/biography/elon-musk').headers['X-Page-Cache']=='MISS'
     assert client.get('/biography/elon-musk').headers['X-Page-Cache']=='HIT'
     now[0]=3

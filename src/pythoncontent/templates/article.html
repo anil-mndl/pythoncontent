@@ -9,7 +9,6 @@
   <header class="mx-auto max-w-3xl pb-9 text-center sm:pb-12">
     <p class="text-[10px] font-semibold tracking-[2px] text-forest uppercase">{{ story.category }} <span aria-hidden="true">·</span> Article</p>
     <h1 class="mt-5 font-editorial text-[clamp(2.7rem,5.5vw,4.8rem)] leading-[1.06] tracking-[-1.5px] wrap-anywhere">{{ story.title }}</h1>
-    <p class="mt-6 text-lg leading-8 text-muted wrap-anywhere sm:text-xl">{{ story.summary }}</p>
     <div class="mt-7 flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs text-muted">
       {% if story.get('author') %}<span class="font-medium text-ink">By {{ story.author }}</span>{% endif %}
       {% if story.get('published') %}<time datetime="{{ story.published }}">{{ story.published }}</time>{% endif %}

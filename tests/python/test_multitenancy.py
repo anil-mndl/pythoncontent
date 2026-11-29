@@ -73,7 +73,7 @@ def test_same_slug_separate_content_and_domain_scoped_api_keys(client):
     response=client.patch('/api/biographies/elon-musk/facts/0',json={'value':'Tenant B birth date'},headers=edit_headers)
     assert response.status_code==200
     assert client.get('/api/biographies/elon-musk').json()==data
-    assert 'Only tenant B sees' in client.get('/biography/elon-musk',headers={'Host':'b.example'}).text
+    assert 'Second tenant profile' in client.get('/biography/elon-musk',headers={'Host':'b.example'}).text
     assert 'Second tenant profile' not in client.get('/').text
     assert client.get('/api/biographies',headers={'X-API-Key':'key-a'}).json()['total']==7
 

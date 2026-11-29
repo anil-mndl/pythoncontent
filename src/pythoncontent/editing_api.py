@@ -71,6 +71,7 @@ def editable_document(request: Request, slug: str, if_match: str | None) -> dict
 
 
 def commit_document(request: Request, response: Response, slug: str, data: dict, if_match: str) -> dict:
+    previous = get_document(request, slug)
     try:
         payload = validated_document(data)
     except ValidationError as error:
@@ -82,7 +83,7 @@ def commit_document(request: Request, response: Response, slug: str, data: dict,
         raise HTTPException(404, "Biography not found") from error
     except ContentPreconditionFailed as error:
         raise HTTPException(412, "Biography has changed; read its current ETag and retry") from error
-    request.app.state.page_cache.invalidate_tenant(request.state.tenant.id)
+    request.app.state.page_cache.invalidate_content(request.state.tenant.id, previous, saved)
     response.headers["ETag"] = document_etag(saved)
     return saved
 
@@ -110,7 +111,7 @@ def create_biography(request: Request, response: Response, document: BiographyDo
         data = request.state.database.create(payload)
     except ContentAlreadyExists as error:
         raise HTTPException(409, "A biography already has this slug") from error
-    request.app.state.page_cache.invalidate_tenant(request.state.tenant.id)
+    request.app.state.page_cache.invalidate_content(request.state.tenant.id, None, data)
     response.headers["ETag"] = document_etag(data)
     response.headers["Location"] = f"/api/biographies/{data['slug']}"
     return data

@@ -65,7 +65,7 @@ def render(story):
 
 def test_article_has_reading_metadata_and_semantic_section_navigation():
     html = render(document())
-    for value in ("Example content", "A short summary.", "A longer introduction.", "An Author",
+    for value in ("Example content", "A longer introduction.", "An Author",
                   "4 min read", 'datetime="2026-10-10"', 'href="#overview"', 'id="overview"',
                   'href="#sources-heading"', "Original source", "The full description."):
         assert value in html

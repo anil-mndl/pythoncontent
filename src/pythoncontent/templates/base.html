@@ -8,6 +8,7 @@
   {% if site_theme is defined %}<link rel="stylesheet" href="{{ url_for('static', path=site_theme.css_path) }}?v={{ site_theme.version }}">{% else %}<link rel="stylesheet" href="{{ url_for('static', path='site.css') }}?v={{ request.app.state.asset_version if request.app is defined else 'pythoncontent' }}">{% endif %}
   <script src="{{ url_for('static', path='images.js') }}"></script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23275b45'/%3E%3Ctext x='16' y='23' text-anchor='middle' fill='white' font-family='Georgia' font-size='25'%3Ep%3C/text%3E%3C/svg%3E">
+  {% include '_site_integrations_head.html' %}
 </head>
 <body class="bg-paper text-ink font-sans"{% if site_theme is defined %} data-theme="{{ site_theme.id }}"{% endif %}>
   <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-lg focus:bg-forest focus:px-5 focus:py-3 focus:text-white">Skip to content</a>
@@ -28,6 +29,7 @@
     </header>
 
     <main id="main">{% block content %}{% endblock %}</main>
+    {% include '_site_integrations_body.html' %}
     <footer class="border-t border-ink/10 py-8 text-xs text-muted"><div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center"><a href="/" class="text-base font-semibold tracking-[-.5px] text-ink">{{ request.state.tenant.name }}<span class="text-forest">.</span></a><p>A collection of lives. A connection between people.</p></div><nav aria-label="Footer navigation" class="mt-6 flex flex-wrap gap-x-6 gap-y-3 border-t border-ink/10 pt-5"><a href="{{ url_for('about') }}" class="hover:text-forest">About</a><a href="{{ url_for('contact') }}" class="hover:text-forest">Contact</a><a href="{{ url_for('terms_page') }}" class="hover:text-forest">Terms of use</a><a href="{{ url_for('privacy_page') }}" class="hover:text-forest">Privacy policy</a><a href="#main" class="ml-auto hover:text-forest">Back to top ↑</a></nav></footer>
   </div>
 </body>

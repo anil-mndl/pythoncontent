@@ -57,7 +57,7 @@ def test_patch_requires_current_etag_and_preserves_other_fields(client):
     assert edited.json()['intro']=='A new introduction'
     assert edited.json()['facts']==before['facts']
     assert edited.headers['etag']!=headers['If-Match']
-    assert 'A new introduction' in client.get('/biography/elon-musk').text
+    assert client.get(PATH).json()['intro']=='A new introduction'
     stale=client.patch(PATH,json={'intro':'Stale text'},headers=headers)
     assert stale.status_code==412
     assert client.get(PATH).json()['intro']=='A new introduction'

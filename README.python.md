@@ -208,6 +208,53 @@ The supplied DigitalOcean role cannot provision another database/login; replacin
 People's local credentials with managed database credentials moves that site
 without changing its code or content contract.
 
+## Per-site ads and analytics
+
+Ads and analytics are disabled by default, independently for each site and across
+all three themes. Add `"integrations_env_prefix":"BIOG"` to Biog's entry in
+`TENANTS`, and `"integrations_env_prefix":"PEOPLE"` to People's entry. Aliases
+within one tenant share settings. Separate tenants must use distinct prefixes.
+If omitted, the prefix uses `database_env_prefix`, then the uppercased tenant ID
+with hyphens replaced by underscores (`DEFAULT` for the default site). Unprefixed
+global ad/analytics values are never used as fallback for another site.
+
+```dotenv
+BIOG_ADS_ENABLED=false
+BIOG_ADS_HEAD_CODE=''
+BIOG_ADS_BODY_CODE=''
+BIOG_ANALYTICS_ENABLED=false
+BIOG_ANALYTICS_HEAD_CODE=''
+BIOG_ANALYTICS_BODY_CODE=''
+
+PEOPLE_ADS_ENABLED=false
+PEOPLE_ADS_HEAD_CODE=''
+PEOPLE_ADS_BODY_CODE=''
+PEOPLE_ANALYTICS_ENABLED=false
+PEOPLE_ANALYTICS_HEAD_CODE=''
+PEOPLE_ANALYTICS_BODY_CODE=''
+```
+
+Paste complete provider HTML/script snippets into the matching code values. Head
+code is inserted once in `<head>`; body code is inserted once after the page's
+main content, before the footer (for example, ad units or noscript tracking).
+Then set that site's corresponding `*_ENABLED=true`. Enabled integrations require
+at least one nonempty code value. Use quoted dotenv values for HTML; the dotenv
+loader supports quoted multiline values, while App Platform env fields accept
+the literal snippet. Snippet values preserve JavaScript `${...}` literally,
+without expanding environment variables. Each snippet is limited to 128 KiB.
+
+These are trusted operator settings rendered as HTML, never content API fields.
+They are loaded once at startup and read from the request's site settings, so
+content and template context cannot override them. Restart/redeploy after changing switches or code; this also clears any
+HTML cached with the previous configuration. Disabled integrations output no code.
+No network call to a provider is made by the server; enabled snippets run in the
+visitor's browser. Provider setup and delivery are controlled by the supplied code.
+
+When enabled, the cache accepts the supported Google analytics/advertising cookies
+without varying the public HTML; application/session cookies still bypass caching.
+The names follow Google's [GA4 cookie reference](https://support.google.com/analytics/answer/11397207?hl=en)
+and [publisher cookie reference](https://support.google.com/admanager/answer/15304323?hl=en).
+
 ## In-memory page cache
 
 Public HTML pages are rendered once and stored as complete response bytes and
@@ -216,39 +263,64 @@ the page handler or querying its content. Cache keys include tenant, scheme, exa
 domain/port, theme/version, path, and the complete query string, so aliases and search/pagination
 URLs have their own entries. Host validation always runs before cache lookup.
 
-The default cache lasts 300 seconds and retains up to 512 entries within a 64 MiB
-budget for URL/body/header bytes; each response may be up to 2 MiB. Expired pages
-are rebuilt, and the least recently used pages are evicted when limits are reached.
-Successful content API creates and edits clear every cached page for that tenant,
-including catalogs, discovery/media pages, aliases, and filtered URLs. Other tenants
-remain cached. Generation checks prevent an older in-flight render from being
-stored after an edit. Failed writes leave valid cache entries intact. Changes
-made directly through Laravel or SQL appear when the HTML cache expires (up to
-300 seconds by default), or immediately when the request bypasses the cache.
+The default cache lasts 24 hours and retains up to 2,048 entries within a 64 MiB
+budget for URL/body/header/dependency bytes; each response may be up to 2 MiB.
+Least recently used entries are evicted when limits are reached, with expired
+entries evicted first. Successful content API creates, edits, and deletes remove
+the content's cached detail/media variants, pages displaying its related card,
+and affected listings. Search, category, tag and fact collections match both old
+and new membership; category/tag count pages refresh when their counts change.
+Unrelated cached pages and other tenants remain available. Generation checks
+prevent pre-edit in-flight renders from restoring invalidated content. Failed
+writes leave valid cache entries intact.
+
+During the final hour of the default 24-hour lifetime, a cache hit serves the
+complete cached response first, then starts a background rebuild. Only one
+background rebuild runs at a time, and requests for the same page share it.
+Visitors can continue receiving the previous page for up to five minutes after
+its original expiry while a refresh completes or retries. A successful refresh
+atomically replaces the entry and starts a fresh lifetime. Errors leave the old
+entry intact without extending its grace period; after grace, the next request
+must rebuild normally. Background tasks are cancelled before database shutdown.
+Changes made directly through Laravel or SQL appear after a refresh, expiry plus
+grace, or restart; API edits invalidate affected pages immediately.
 
 Responses indicate `X-Page-Cache: MISS` when built and `HIT` when served from memory.
 Only successful anonymous public HTML GET responses are cached. API/health/docs,
-static assets, errors, redirects, non-GET requests, credentials/cookies, explicit
+static assets, errors, redirects, non-GET requests, credentials/application cookies, explicit
 cache-bypass requests, and responses with Set-Cookie, Vary, or private/no-store/
-no-cache directives are excluded. A public page bypass reports `BYPASS`.
+no-cache directives are excluded. Cloudflare's `__cf_bm` and `cf_clearance`
+cookies alone do not bypass caching: the application does not use them for
+personalization. Enabled analytics also allow `_ga` and `_ga_<container-id>`;
+enabled ads allow `__gads`, `__gpi`, `__eoi` and `__gpi_opt_out`. Other or malformed
+cookies still bypass caching.
+A public page bypass reports `BYPASS`.
 
 Configure these values in `.env.pythoncontent` and restart:
 
 ```dotenv
-PAGE_CACHE_TTL_SECONDS=300
-PAGE_CACHE_MAX_ENTRIES=512
+PAGE_CACHE_TTL_SECONDS=86400
+PAGE_CACHE_MAX_ENTRIES=2048
 PAGE_CACHE_MAX_BYTES=67108864
 PAGE_CACHE_MAX_PAGE_BYTES=2097152
+PAGE_CACHE_REFRESH_AHEAD_SECONDS=3600
+PAGE_CACHE_STALE_SECONDS=300
 ```
 
-TTL may be zero to disable caching. Budgets must be positive integers; invalid
+TTL may be zero to disable caching. Refresh-ahead is capped at the TTL; if omitted,
+it defaults to 10% of the TTL or one hour, whichever is smaller. Stale grace may
+be zero to enforce a hard expiry. Budgets must be positive integers; invalid
 configuration fails at startup. The cache clears on restart/development reload and
 is independent in each worker. Immediate invalidation through the editing API is
 local to its process, so use a single worker for this in-memory setup. Concurrent
-initial misses can each build a page; later requests reuse the completed entry.
+initial requests for the same page share one build; waiting requests reuse the
+completed entry. Different URLs and tenants can build independently. Failed or
+cancelled builds release waiting requests to retry, and an API edit allows a new
+build without waiting for an older render.
 If application code changes content directly through a repository, call
-`app.state.page_cache.invalidate_tenant(tenant_id)` after a successful write or
-wait for expiry. To clear all entries programmatically, use
+`app.state.page_cache.invalidate_content(tenant_id, before, after)` after a successful
+write (`None` for before when creating, or after when deleting). An explicit site-wide
+reset remains available as `invalidate_tenant(tenant_id)`. To clear all entries, use
 `app.state.page_cache.clear()`.
 
 ## Catalog and biography pages
