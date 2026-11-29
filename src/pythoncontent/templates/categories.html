@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Explore by category · {{ request.state.tenant.name }}{% endblock %}
+{% block content %}
+      <nav aria-label="Breadcrumb" class="flex gap-2 pt-7 text-xs text-muted"><a href="/" class="hover:text-forest">Home</a><span aria-hidden="true">/</span><span aria-current="page">Categories</span></nav>
+      <section class="pt-10 pb-16">
+        <p class="mb-4 text-[10px] font-semibold tracking-[2px] text-forest">FIND YOUR NEXT PERSPECTIVE</p>
+        <h1 class="font-editorial text-[clamp(3rem,5.4vw,4.5rem)] leading-[1.08] tracking-[-1.5px]">Explore by <span class="text-forest italic">category.</span></h1>
+        <p class="mt-5 max-w-lg text-sm leading-7 text-muted">From the stage to the screen, from new ideas to sporting achievements. Choose a field and meet the people who make it interesting.</p>
+        <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {% for item in categories %}
+          <a href="{{ url_for('category_page', slug=item.slug) }}" class="group flex min-h-52 flex-col justify-between rounded-2xl border border-forest/10 bg-[#edf0e6] p-7 transition hover:border-forest/40 hover:bg-[#e4eadb]">
+            <div class="flex items-center justify-between"><span class="text-[10px] font-semibold tracking-[1.5px] text-forest">{{ '%02d'|format(loop.index) }} / THE COLLECTION</span><span aria-hidden="true" class="text-xl text-forest transition group-hover:translate-x-1">↗</span></div>
+            <div><h2 class="font-editorial text-4xl tracking-[-1px]">{{ item.name }}</h2><p class="mt-2 text-xs text-muted">{{ item.count }} {{ 'story' if item.count == 1 else 'stories' }} to discover</p></div>
+          </a>
+          {% else %}
+          <p class="rounded-2xl border border-ink/10 p-8 text-muted">No categories yet</p>
+          {% endfor %}
+        </div>
+        <a href="{{ url_for('biography_index') }}" class="mt-9 inline-block text-sm font-medium text-forest hover:underline">Explore all biographies →</a>
+      </section>
+{% endblock %}

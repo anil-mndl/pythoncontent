@@ -1,0 +1,9 @@
+{% if articles %}
+<section class="border-t border-ink/10 pt-9 pb-16" aria-labelledby="article-previews-heading">
+  <div class="mb-7 flex flex-wrap items-end justify-between gap-4">
+    <div><p class="mb-2 text-[10px] font-semibold tracking-[2px] text-forest">FRESH PERSPECTIVES</p><h2 id="article-previews-heading" class="font-editorial text-3xl tracking-[-1px] sm:text-4xl">Latest articles</h2></div>
+    <a href="{{ url_for('article_index') }}" class="text-sm font-medium text-forest">View all articles <span aria-hidden="true">↗</span></a>
+  </div>
+  {% include '_article_cards.html' %}
+</section>
+{% endif %}

@@ -1,0 +1,171 @@
+"""Exact domain routing and immutable tenant context for each HTTP request."""
+
+from dataclasses import dataclass, field
+import ipaddress
+import json
+import os
+import re
+from types import MappingProxyType
+from typing import Annotated, Literal, Mapping
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from starlette.responses import JSONResponse
+from starlette.types import ASGIApp, Receive, Scope, Send
+
+
+def normalize_domain(value: str) -> str:
+    """Canonicalize a configured domain, without scheme, path, or port."""
+    if not value or value != value.strip():
+        raise ValueError("Domains must be nonempty and contain no surrounding whitespace")
+    if ":" in value:
+        try:
+            return str(ipaddress.IPv6Address(value))
+        except ValueError as error:
+            raise ValueError("Domains must not contain a scheme or port") from error
+    try:
+        domain = value.removesuffix(".").lower().encode("idna").decode("ascii")
+    except UnicodeError as error:
+        raise ValueError("Invalid international domain") from error
+    if len(domain) > 253 or not all(
+        re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label)
+        for label in domain.split(".")
+    ):
+        raise ValueError("Invalid domain name")
+    return domain
+
+
+def domain_from_host(host: str) -> str:
+    if not host or host != host.strip():
+        raise ValueError("Invalid Host header")
+    port = None
+    if host.startswith("["):
+        close = host.find("]")
+        if close == -1:
+            raise ValueError("Invalid IPv6 Host header")
+        domain = str(ipaddress.IPv6Address(host[1:close]))
+        rest = host[close + 1:]
+        if rest:
+            if not rest.startswith(":"):
+                raise ValueError("Invalid Host header")
+            port = rest[1:]
+    else:
+        if host.count(":") > 1:
+            raise ValueError("IPv6 Host headers must use brackets")
+        domain, separator, value = host.partition(":")
+        if separator:
+            port = value
+        domain = normalize_domain(domain)
+    if port is not None and (not re.fullmatch(r"[0-9]{1,5}", port) or not 1 <= int(port) <= 65535):
+        raise ValueError("Invalid Host port")
+    return domain
+
+
+class Tenant(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True, hide_input_in_errors=True)
+
+    id: Annotated[str, Field(pattern=r"^[a-z][a-z0-9_-]{0,62}$")]
+    name: Annotated[str, Field(min_length=1, max_length=100, pattern=r"\S")]
+    domains: Annotated[tuple[str, ...], Field(min_length=1)]
+    api_key_env: Annotated[str, Field(pattern=r"^[A-Z][A-Z0-9_]*$", max_length=100)]
+    database_env_prefix: Annotated[str, Field(pattern=r"^[A-Z][A-Z0-9_]*$", max_length=100)] | None = None
+    theme: Literal["editorial", "modern"] = "editorial"
+
+    @model_validator(mode="before")
+    @classmethod
+    def key_variable(cls, data):
+        if isinstance(data, dict) and "api_key_env" not in data and isinstance(data.get("id"), str):
+            tenant_id = data["id"]
+            key_env = "PYTHONCONTENT_API_KEY" if tenant_id == "default" else "PYTHONCONTENT_API_KEY_" + tenant_id.upper().replace("-", "_")
+            return {**data, "api_key_env": key_env}
+        return data
+
+    @field_validator("domains")
+    @classmethod
+    def valid_domains(cls, domains):
+        normalized = tuple(normalize_domain(domain) for domain in domains)
+        if len(set(normalized)) != len(normalized):
+            raise ValueError("Tenant domain aliases must be unique")
+        return normalized
+
+
+@dataclass(frozen=True)
+class TenantRegistry:
+    tenants: tuple[Tenant, ...]
+    _domains: Mapping[str, Tenant] = field(init=False, repr=False)
+
+    def __post_init__(self):
+        if not self.tenants:
+            raise ValueError("Configure at least one tenant")
+        domains, ids, keys, prefixes = {}, set(), set(), set()
+        for tenant in self.tenants:
+            if tenant.id in ids or tenant.api_key_env in keys:
+                raise ValueError("Tenant IDs and API-key environment variables must be unique")
+            ids.add(tenant.id)
+            keys.add(tenant.api_key_env)
+            if tenant.database_env_prefix is not None:
+                if tenant.database_env_prefix in prefixes:
+                    raise ValueError("Site database environment prefixes must be unique")
+                prefixes.add(tenant.database_env_prefix)
+            for domain in tenant.domains:
+                if domain in domains:
+                    raise ValueError("A domain can belong to only one tenant")
+                domains[domain] = tenant
+        object.__setattr__(self, "_domains", MappingProxyType(domains))
+
+    @classmethod
+    def from_json(cls, value: str):
+        configuration = json.loads(value)
+        if not isinstance(configuration, list):
+            raise ValueError("PYTHONCONTENT_TENANTS must be a JSON array")
+        return cls(tuple(Tenant.model_validate(item) for item in configuration))
+
+    @classmethod
+    def from_environment(cls):
+        value = os.environ.get("PYTHONCONTENT_TENANTS", "").strip()
+        if value:
+            return cls.from_json(value)
+        return cls((Tenant(
+            id="default", name="pythoncontent", domains=("localhost", "127.0.0.1", "::1", "testserver"),
+            api_key_env="PYTHONCONTENT_API_KEY",
+        ),))
+
+    def resolve(self, host: str) -> Tenant | None:
+        return self._domains.get(domain_from_host(host))
+
+
+class TenantMiddleware:
+    def __init__(self, app: ASGIApp):
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        hosts = [value for key, value in scope["headers"] if key.lower() == b"host"]
+        try:
+            if len(hosts) != 1:
+                raise ValueError("Exactly one Host header is required")
+            tenant = scope["app"].state.tenants.resolve(hosts[0].decode("ascii"))
+        except (ValueError, UnicodeError):
+            await JSONResponse({"detail": "Invalid Host header"}, status_code=400)(scope, receive, send)
+            return
+        if tenant is None:
+            await JSONResponse({"detail": "Domain not configured"}, status_code=404)(scope, receive, send)
+            return
+        state = scope.setdefault("state", {})
+        state["tenant"] = tenant
+        registry = getattr(scope["app"].state, "site_runtimes", None)
+        if registry is not None:
+            runtime = registry.get(tenant.id)
+            # A relational view can reuse its assembled page data during this
+            # request while observing external Laravel edits on the next one.
+            request_view = getattr(runtime.database, "for_request", None)
+            state["database"] = request_view() if request_view is not None else runtime.database
+            state["agent_keys"] = runtime.agent_keys
+            state["theme"] = runtime.theme
+        else:
+            # Compatibility for the legacy in-memory application/test fixture.
+            state["database"] = scope["app"].state.database.for_tenant(tenant.id)
+            state["agent_keys"] = getattr(scope["app"].state, "agent_keys", None)
+            state["theme"] = tenant.theme
+        await self.app(scope, receive, send)

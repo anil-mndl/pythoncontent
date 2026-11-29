@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}People in focus · {{ site_theme.name }}{% endblock %}
+{% block content %}
+<section class="modern-hero" aria-labelledby="hero-heading">
+  <div class="modern-hero-copy">
+    <p class="modern-eyebrow">THE PEOPLE BEHIND THE POSSIBILITIES</p>
+    <h1 id="hero-heading">People<br>in <span>focus.</span></h1>
+    <p class="modern-hero-intro">Extraordinary lives. Fresh perspectives.<br>Find the story that moves you forward.</p>
+    {% include '_search_form.html' %}
+    <a href="#library" class="modern-hero-link">Meet the collection <span aria-hidden="true">↓</span></a>
+  </div>
+  <div class="modern-hero-art" aria-hidden="true">
+    <div class="modern-orbit modern-orbit-one"></div><div class="modern-orbit modern-orbit-two"></div>
+    <span class="modern-art-label">A NEW POINT OF VIEW / 01</span>
+    <span class="modern-art-symbol">↗</span>
+    <span class="modern-art-caption">Different journeys.<br>Endless inspiration.</span>
+    <span class="modern-art-sticker">STAY<br>CURIOUS</span>
+  </div>
+</section>
+<section id="library" class="modern-library" aria-labelledby="library-heading">{% include '_catalog_results.html' %}</section>
+<section class="modern-about" aria-labelledby="about-heading"><p class="modern-eyebrow">FOLLOW YOUR CURIOSITY</p><h2 id="about-heading">There is always<br>another perspective.</h2><div><p>{{ site_theme.name }} brings the lives behind the names into focus. Explore a familiar face, an unexpected journey, or a whole new field.</p><a href="{{ url_for('about') }}">Get to know the collection <span aria-hidden="true">↗</span></a></div></section>
+{% include '_article_previews.html' %}
+{% endblock %}

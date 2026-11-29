@@ -1,0 +1,1023 @@
+[
+  {
+    "slug": "elon-musk",
+    "name": "Elon Musk",
+    "category": "Business",
+    "subtitle": "From the internet to outer space",
+    "summary": "A journey through software, electric vehicles, and space exploration.",
+    "role": "Entrepreneur & engineer",
+    "intro": "Elon Musk’s business career spans internet services, electric vehicles, and space exploration. His early ventures in software helped fund his later work in transportation and aerospace.",
+    "facts": [
+      {
+        "label": "Birth date",
+        "value": "June 28, 1971"
+      },
+      {
+        "label": "Birth place",
+        "value": "Pretoria, South Africa",
+        "key": "birth_place"
+      },
+      {
+        "label": "Occupations",
+        "values": [
+          "Entrepreneur",
+          "Engineer"
+        ],
+        "key": "occupations"
+      },
+      {
+        "label": "Education",
+        "values": [
+          "Queen’s University (attended)",
+          "University of Pennsylvania — physics",
+          "Wharton School — economics"
+        ]
+      },
+      {
+        "label": "Known for",
+        "values": [
+          "SpaceX",
+          "Tesla",
+          "PayPal"
+        ]
+      }
+    ],
+    "sections": [
+      {
+        "id": "background",
+        "title": "Background",
+        "paragraphs": [
+          "Elon Musk was born on June 28, 1971, in Pretoria, South Africa. He developed an interest in computers while growing up, writing and selling a video game as a child.",
+          "As a teenager, he moved from South Africa to Canada. His studies later took him to the United States, where he began building internet businesses during the 1990s."
+        ]
+      },
+      {
+        "id": "education",
+        "title": "Education",
+        "paragraphs": [
+          "Musk attended Queen’s University in Ontario before transferring to the University of Pennsylvania. He studied physics and economics, combining an interest in the physical world with the practical workings of business.",
+          "His Penn degrees were awarded in 1997. During his student years, he was already considering the internet, energy, and space exploration as areas in which he wanted to work."
+        ]
+      },
+      {
+        "id": "career",
+        "title": "Career",
+        "paragraphs": [
+          "Musk co-founded Zip2 in 1995, developing software that helped newspapers offer online city guides. After its sale, he launched X.com, an online financial-services business that became part of PayPal.",
+          "In 2002, Musk founded SpaceX to develop rockets and spacecraft. He also became involved with Tesla, bringing electric vehicles into the next phase of his business career. These ventures shifted his work from software toward transportation and aerospace."
+        ]
+      }
+    ],
+    "updated": {
+      "date": "2026-10-09",
+      "label": "October 9, 2026"
+    },
+    "sources": [
+      {
+        "name": "University of Pennsylvania / Wharton",
+        "url": "https://knowledge.wharton.upenn.edu/article/harnessing-the-sun-and-outer-space-elon-musks-sky-high-vision/"
+      },
+      {
+        "name": "NASA — career background",
+        "url": "https://ecolloq.gsfc.nasa.gov/archive/2003-Fall/announce.musk.html"
+      },
+      {
+        "name": "Elon Musk — biographical reference",
+        "url": "https://en.wikipedia.org/wiki/Elon_Musk"
+      }
+    ],
+    "schema_version": 1,
+    "kind": "biography",
+    "cover": {
+      "kind": "monogram",
+      "initials": "EM",
+      "tone": "blue"
+    },
+    "seo": {
+      "title": "Elon Musk · pythoncontent",
+      "description": "Elon Musk’s business career spans internet services, electric vehicles, and space exploration. His early ventures in software helped fund his later work in transportation and aerospace."
+    },
+    "reading_minutes": 2,
+    "related": [
+      {
+        "slug": "stevie-wonder",
+        "name": "Stevie Wonder",
+        "category": "Music",
+        "subtitle": "The sound of possibility",
+        "summary": "A story of rhythm, imagination, and a creative spirit that keeps moving.",
+        "cover": {
+          "kind": "monogram",
+          "initials": "SW",
+          "tone": "sage"
+        }
+      },
+      {
+        "slug": "jane-pauley",
+        "name": "Jane Pauley",
+        "category": "Journalism",
+        "subtitle": "A different perspective",
+        "summary": "Curiosity, conversation, and the quiet power of asking a good question.",
+        "cover": {
+          "kind": "monogram",
+          "initials": "JP",
+          "tone": "rose"
+        }
+      },
+      {
+        "slug": "leonard-maltin",
+        "name": "Leonard Maltin",
+        "category": "Film",
+        "subtitle": "Life through a lens",
+        "summary": "An enduring love of cinema and the stories that stay with us after the credits.",
+        "cover": {
+          "kind": "monogram",
+          "initials": "LM",
+          "tone": "sand"
+        }
+      }
+    ],
+    "tags": [
+      {
+        "slug": "innovation",
+        "label": "Innovation"
+      },
+      {
+        "slug": "space",
+        "label": "Space"
+      },
+      {
+        "slug": "technology",
+        "label": "Technology"
+      }
+    ],
+    "timeline": [
+      {
+        "year": 1971,
+        "title": "Born in Pretoria",
+        "description": "Elon Musk was born on June 28 in Pretoria, South Africa."
+      },
+      {
+        "year": 1995,
+        "title": "Co-founds Zip2",
+        "description": "Zip2 developed software for online newspaper city guides."
+      },
+      {
+        "year": 1997,
+        "title": "Penn degrees awarded",
+        "description": "His degrees in physics and economics were awarded by the University of Pennsylvania."
+      },
+      {
+        "year": 2002,
+        "title": "Founds SpaceX",
+        "description": "A new chapter in rockets and spacecraft begins."
+      }
+    ],
+    "videos": [
+      {
+        "title": "The future we’re building — and boring",
+        "description": "A TED2017 conversation with Chris Anderson about transportation, energy, and space.",
+        "youtube_id": "zIwLWfaAg-8"
+      }
+    ]
+  },
+  {
+    "slug": "stevie-wonder",
+    "name": "Stevie Wonder",
+    "category": "Music",
+    "subtitle": "The sound of possibility",
+    "summary": "A story of rhythm, imagination, and a creative spirit that keeps moving.",
+    "role": "Singer, songwriter & musician",
+    "intro": "From a young Motown talent to a singular musical voice, Stevie Wonder has made imagination the heart of his work.",
+    "facts": [
+      {
+        "label": "Born",
+        "value": "May 13, 1950"
+      },
+      {
+        "label": "From",
+        "value": "Saginaw, Michigan",
+        "key": "birth_place"
+      },
+      {
+        "label": "Known for",
+        "value": "Songs in the Key of Life"
+      },
+      {
+        "label": "Recognition",
+        "value": "25 Grammy Awards"
+      },
+      {
+        "label": "Occupation",
+        "key": "occupations",
+        "value": "Musician"
+      }
+    ],
+    "sections": [
+      {
+        "id": "beginnings",
+        "title": "A talent from the beginning",
+        "paragraphs": [
+          "Born in Saginaw, Michigan, Stevie Wonder signed with Motown’s Tamla label at eleven. Performing as Little Stevie Wonder, he reached the top of the Billboard Hot 100 with “Fingertips” at thirteen."
+        ]
+      },
+      {
+        "id": "career",
+        "title": "Finding his own sound",
+        "paragraphs": [
+          "Talking Book and Innervisions brought a new chapter to his recording career. Fulfillingness’ First Finale and Songs in the Key of Life both became number-one albums, bringing his distinctive songwriting to an even wider audience."
+        ]
+      },
+      {
+        "id": "recognition",
+        "title": "Music that stays with us",
+        "paragraphs": [
+          "Wonder earned Album of the Year honors for Innervisions, Fulfillingness’ First Finale, and Songs in the Key of Life. His Grammy record reflects a body of work that reaches across R&B, pop, and beyond."
+        ]
+      }
+    ],
+    "sources": [
+      {
+        "name": "Recording Academy",
+        "url": "https://www.grammy.com/artists/stevie-wonder/8257/"
+      }
+    ],
+    "schema_version": 1,
+    "kind": "biography",
+    "cover": {
+      "kind": "monogram",
+      "initials": "SW",
+      "tone": "sage"
+    },
+    "seo": {
+      "title": "Stevie Wonder · pythoncontent",
+      "description": "From a young Motown talent to a singular musical voice, Stevie Wonder has made imagination the heart of his work."
+    },
+    "reading_minutes": 1,
+    "related": [
+      {
+        "slug": "akiko-wada",
+        "name": "Akiko Wada",
+        "category": "Music",
+        "subtitle": "A voice of her own",
+        "summary": "Expression, individuality, and making room for a voice that is unmistakably yours.",
+        "cover": {
+          "kind": "monogram",
+          "initials": "AW",
+          "tone": "lilac"
+        }
+      },
+      {
+        "slug": "elon-musk",
+        "name": "Elon Musk",
+        "category": "Business",
+        "subtitle": "From the internet to outer space",
+        "summary": "A journey through software, electric vehicles, and space exploration.",
+        "cover": {
+          "kind": "monogram",
+          "initials": "EM",
+          "tone": "blue"
+        }
+      },
+      {
+        "slug": "jane-pauley",
+        "name": "Jane Pauley",
+        "category": "Journalism",
+        "subtitle": "A different perspective",
+        "summary": "Curiosity, conversation, and the quiet power of asking a good question.",
+        "cover": {
+          "kind": "monogram",
+          "initials": "JP",
+          "tone": "rose"
+        }
+      }
+    ],
+    "tags": [
+      {
+        "slug": "music",
+        "label": "Music"
+      },
+      {
+        "slug": "songwriting",
+        "label": "Songwriting"
+      },
+      {
+        "slug": "performance",
+        "label": "Performance"
+      }
+    ],
+    "timeline": [
+      {
+        "year": 1950,
+        "title": "Born in Saginaw",
+        "description": "Stevie Wonder was born on May 13 in Saginaw, Michigan."
+      }
+    ],
+    "videos": []
+  },
+  {
+    "slug": "jane-pauley",
+    "name": "Jane Pauley",
+    "category": "Journalism",
+    "subtitle": "A different perspective",
+    "summary": "Curiosity, conversation, and the quiet power of asking a good question.",
+    "role": "Broadcast journalist & author",
+    "intro": "Across morning television, news magazines, and books, Jane Pauley’s career has connected audiences with people and their stories.",
+    "facts": [
+      {
+        "label": "Field",
+        "value": "Broadcast journalism",
+        "key": "field"
+      },
+      {
+        "label": "Known for",
+        "value": "Today & Sunday Morning"
+      },
+      {
+        "label": "Books",
+        "value": "Skywriting · Your Life Calling"
+      },
+      {
+        "label": "Recognition",
+        "value": "2024 NATAS Lifetime Achievement"
+      },
+      {
+        "label": "Occupation",
+        "key": "occupations",
+        "value": "Journalist"
+      }
+    ],
+    "sections": [
+      {
+        "id": "beginnings",
+        "title": "A familiar presence",
+        "paragraphs": [
+          "Jane Pauley hosted NBC’s Today from 1976 to 1989. She went on to become a founding co-anchor of Dateline NBC, moving from morning television into the news magazine format."
+        ]
+      },
+      {
+        "id": "career",
+        "title": "A new Sunday chapter",
+        "paragraphs": [
+          "Pauley joined CBS Sunday Morning as a contributor in 2014 and became its third anchor in 2016. Her work on the program has included conversations with figures from public life and entertainment."
+        ]
+      },
+      {
+        "id": "recognition",
+        "title": "Stories beyond the screen",
+        "paragraphs": [
+          "Pauley is the author of Skywriting: A Life Out of the Blue and Your Life Calling: Reimagining the Rest of Your Life. In 2024, the National Academy of Television Arts and Sciences recognized her career with a Lifetime Achievement Award."
+        ]
+      }
+    ],
+    "sources": [
+      {
+        "name": "CBS / Paramount Press Express",
+        "url": "https://www.paramountpressexpress.com/cbs-news-and-stations/talent/?view=jane-pauley"
+      }
+    ],
+    "schema_version": 1,
+    "kind": "biography",
+    "cover": {
+      "kind": "monogram",
+      "initials": "JP",
+      "tone": "rose"
+    },
+    "seo": {
+      "title": "Jane Pauley · pythoncontent",
+      "description": "Across morning television, news magazines, and books, Jane Pauley’s career has connected audiences with people and their stories."
+    },
+    "reading_minutes": 1,
+    "related": [
+      {
+        "slug": "elon-musk",
+        "name": "Elon Musk",
+        "category": "Business",
+        "subtitle": "From the internet to outer space",
+        "summary": "A journey through software, electric vehicles, and space exploration.",
+        "cover": {
+          "kind": "monogram",
+          "initials": "EM",
+          "tone": "blue"
+        }
+      },
+      {
+        "slug": "stevie-wonder",
+        "name": "Stevie Wonder",
+        "category": "Music",
+        "subtitle": "The sound of possibility",
+        "summary": "A story of rhythm, imagination, and a creative spirit that keeps moving.",
+        "cover": {
+          "kind": "monogram",
+          "initials": "SW",
+          "tone": "sage"
+        }
+      },
+      {
+        "slug": "leonard-maltin",
+        "name": "Leonard Maltin",
+        "category": "Film",
+        "subtitle": "Life through a lens",
+        "summary": "An enduring love of cinema and the stories that stay with us after the credits.",
+        "cover": {
+          "kind": "monogram",
+          "initials": "LM",
+          "tone": "sand"
+        }
+      }
+    ],
+    "tags": [
+      {
+        "slug": "journalism",
+        "label": "Journalism"
+      },
+      {
+        "slug": "broadcasting",
+        "label": "Broadcasting"
+      }
+    ],
+    "timeline": [
+      {
+        "year": 1976,
+        "title": "Joins Today",
+        "description": "Begins her chapter as a host of NBC’s Today."
+      },
+      {
+        "year": 2014,
+        "title": "Joins Sunday Morning",
+        "description": "Becomes a contributor to CBS Sunday Morning."
+      },
+      {
+        "year": 2016,
+        "title": "Sunday Morning anchor",
+        "description": "Becomes the program’s third anchor."
+      },
+      {
+        "year": 2024,
+        "title": "Lifetime Achievement",
+        "description": "Receives a NATAS Lifetime Achievement Award."
+      }
+    ],
+    "videos": []
+  },
+  {
+    "slug": "leonard-maltin",
+    "name": "Leonard Maltin",
+    "category": "Film",
+    "subtitle": "Life through a lens",
+    "summary": "An enduring love of cinema and the stories that stay with us after the credits.",
+    "role": "Film critic, historian & author",
+    "intro": "For Leonard Maltin, a film is an invitation to look closer. His books and conversations help audiences find their way through the world of cinema.",
+    "facts": [
+      {
+        "label": "Field",
+        "value": "Film criticism & history",
+        "key": "field"
+      },
+      {
+        "label": "Known for",
+        "value": "Leonard Maltin’s Movie Guide"
+      },
+      {
+        "label": "Also authored",
+        "value": "Of Mice and Magic"
+      },
+      {
+        "label": "Podcast",
+        "value": "Maltin on Movies"
+      },
+      {
+        "label": "Occupation",
+        "key": "occupations",
+        "value": "Film critic"
+      }
+    ],
+    "sections": [
+      {
+        "id": "beginnings",
+        "title": "A life with the movies",
+        "paragraphs": [
+          "Leonard Maltin’s work spans film criticism, history, and reference books. His writing connects the experience of watching a movie with a deeper interest in how cinema is made and remembered."
+        ]
+      },
+      {
+        "id": "career",
+        "title": "A guide for curious viewers",
+        "paragraphs": [
+          "Leonard Maltin’s Movie Guide brings together entries on contemporary releases, older classics, and lesser-known films. His other books include Of Mice and Magic: A History of American Animated Cartoons."
+        ]
+      },
+      {
+        "id": "recognition",
+        "title": "Keeping the conversation going",
+        "paragraphs": [
+          "Maltin on Movies brings his interest in cinema into the podcast format with his daughter Jessie. Across books and conversations, his work gives viewers more ways to explore the films they love."
+        ]
+      }
+    ],
+    "sources": [
+      {
+        "name": "Penguin Random House",
+        "url": "https://www.penguinrandomhouse.com/books/315604/leonard-maltins-movie-guide-by-leonard-maltin/"
+      }
+    ],
+    "schema_version": 1,
+    "kind": "biography",
+    "cover": {
+      "kind": "monogram",
+      "initials": "LM",
+      "tone": "sand"
+    },
+    "seo": {
+      "title": "Leonard Maltin · pythoncontent",
+      "description": "For Leonard Maltin, a film is an invitation to look closer. His books and conversations help audiences find their way through the world of cinema."
+    },
+    "reading_minutes": 1,
+    "related": [
+      {
+        "slug": "gabriele-salvatores",
+        "name": "Gabriele Salvatores",
+        "category": "Film",
+        "subtitle": "The world, reimagined",
+        "summary": "Looking beyond the everyday to find adventure, connection, and a new point of view.",
+        "cover": {
+          "kind": "monogram",
+          "initials": "GS",
+          "tone": "peach"
+        }
+      },
+      {
+        "slug": "elon-musk",
+        "name": "Elon Musk",
+        "category": "Business",
+        "subtitle": "From the internet to outer space",
+        "summary": "A journey through software, electric vehicles, and space exploration.",
+        "cover": {
+          "kind": "monogram",
+          "initials": "EM",
+          "tone": "blue"
+        }
+      },
+      {
+        "slug": "stevie-wonder",
+        "name": "Stevie Wonder",
+        "category": "Music",
+        "subtitle": "The sound of possibility",
+        "summary": "A story of rhythm, imagination, and a creative spirit that keeps moving.",
+        "cover": {
+          "kind": "monogram",
+          "initials": "SW",
+          "tone": "sage"
+        }
+      }
+    ],
+    "tags": [
+      {
+        "slug": "cinema",
+        "label": "Cinema"
+      },
+      {
+        "slug": "storytelling",
+        "label": "Storytelling"
+      }
+    ],
+    "timeline": [],
+    "videos": []
+  },
+  {
+    "slug": "terry-giddy",
+    "name": "Terry Giddy",
+    "category": "Sport",
+    "subtitle": "Beyond the finish line",
+    "summary": "Persistence, purpose, and finding the courage to go a little further.",
+    "role": "Australian Paralympic athlete",
+    "intro": "Terry Giddy’s Paralympic results trace a long sporting journey, from Heidelberg in 1972 to Sydney in 2000.",
+    "facts": [
+      {
+        "label": "Represented",
+        "value": "Australia",
+        "key": "represented"
+      },
+      {
+        "label": "Sport",
+        "value": "Para athletics",
+        "key": "sport"
+      },
+      {
+        "label": "Games debut",
+        "value": "Heidelberg 1972"
+      },
+      {
+        "label": "Gold medal",
+        "value": "Discus · 1984"
+      },
+      {
+        "label": "Occupation",
+        "key": "occupations",
+        "value": "Athlete"
+      }
+    ],
+    "sections": [
+      {
+        "id": "beginnings",
+        "title": "On the international stage",
+        "paragraphs": [
+          "Terry Giddy represented Australia in athletics at the Heidelberg 1972 Paralympic Games. His events there included the 100 metres, discus, shot put, and slalom."
+        ]
+      },
+      {
+        "id": "career",
+        "title": "A place on the podium",
+        "paragraphs": [
+          "At the 1984 Paralympics, Giddy won the men’s discus throw in class 4. He earned another discus medal in Seoul in 1988, finishing second."
+        ]
+      },
+      {
+        "id": "recognition",
+        "title": "A career across generations",
+        "paragraphs": [
+          "Barcelona in 1992 brought podium finishes in both discus and shot put. Giddy also competed at Atlanta in 1996 and Sydney in 2000, extending his Paralympic participation across nearly three decades."
+        ]
+      }
+    ],
+    "sources": [
+      {
+        "name": "International Paralympic Committee",
+        "url": "https://www.paralympic.org/terry-giddy"
+      }
+    ],
+    "schema_version": 1,
+    "kind": "biography",
+    "cover": {
+      "kind": "monogram",
+      "initials": "TG",
+      "tone": "blue"
+    },
+    "seo": {
+      "title": "Terry Giddy · pythoncontent",
+      "description": "Terry Giddy’s Paralympic results trace a long sporting journey, from Heidelberg in 1972 to Sydney in 2000."
+    },
+    "reading_minutes": 1,
+    "related": [
+      {
+        "slug": "elon-musk",
+        "name": "Elon Musk",
+        "category": "Business",
+        "subtitle": "From the internet to outer space",
+        "summary": "A journey through software, electric vehicles, and space exploration.",
+        "cover": {
+          "kind": "monogram",
+          "initials": "EM",
+          "tone": "blue"
+        }
+      },
+      {
+        "slug": "stevie-wonder",
+        "name": "Stevie Wonder",
+        "category": "Music",
+        "subtitle": "The sound of possibility",
+        "summary": "A story of rhythm, imagination, and a creative spirit that keeps moving.",
+        "cover": {
+          "kind": "monogram",
+          "initials": "SW",
+          "tone": "sage"
+        }
+      },
+      {
+        "slug": "jane-pauley",
+        "name": "Jane Pauley",
+        "category": "Journalism",
+        "subtitle": "A different perspective",
+        "summary": "Curiosity, conversation, and the quiet power of asking a good question.",
+        "cover": {
+          "kind": "monogram",
+          "initials": "JP",
+          "tone": "rose"
+        }
+      }
+    ],
+    "tags": [
+      {
+        "slug": "sport",
+        "label": "Sport"
+      },
+      {
+        "slug": "performance",
+        "label": "Performance"
+      }
+    ],
+    "timeline": [
+      {
+        "year": 1972,
+        "title": "Paralympic debut",
+        "description": "Represents Australia at the Heidelberg Paralympic Games."
+      },
+      {
+        "year": 1984,
+        "title": "Discus gold",
+        "description": "Wins the men’s discus throw in class 4."
+      },
+      {
+        "year": 1988,
+        "title": "Seoul silver",
+        "description": "Earns another discus medal in Seoul."
+      },
+      {
+        "year": 1992,
+        "title": "Barcelona podium",
+        "description": "Wins medals in both discus and shot put."
+      },
+      {
+        "year": 2000,
+        "title": "Sydney Games",
+        "description": "Competes in Sydney, extending his participation across nearly three decades."
+      }
+    ],
+    "videos": []
+  },
+  {
+    "slug": "akiko-wada",
+    "name": "Akiko Wada",
+    "category": "Music",
+    "subtitle": "A voice of her own",
+    "summary": "Expression, individuality, and making room for a voice that is unmistakably yours.",
+    "role": "Singer & television personality",
+    "intro": "Akiko Wada’s career brings together a distinctive singing voice and a wide-ranging presence in Japanese entertainment.",
+    "facts": [
+      {
+        "label": "From",
+        "value": "Osaka, Japan",
+        "key": "birth_place"
+      },
+      {
+        "label": "Debut",
+        "value": "October 25, 1968"
+      },
+      {
+        "label": "Field",
+        "value": "Music & entertainment",
+        "key": "field"
+      },
+      {
+        "label": "Known for",
+        "value": "Ano Kane o Narasu no wa Anata"
+      },
+      {
+        "label": "Occupation",
+        "key": "occupations",
+        "value": "Singer"
+      }
+    ],
+    "sections": [
+      {
+        "id": "beginnings",
+        "title": "A voice takes the stage",
+        "paragraphs": [
+          "Akiko Wada made her recording debut in 1968 with Hoshizora no Kodoku. Her official profile describes a career spanning singing, acting, television presenting, and radio."
+        ]
+      },
+      {
+        "id": "career",
+        "title": "Building a musical identity",
+        "paragraphs": [
+          "Her recording Ano Kane o Narasu no wa Anata earned a singing award at the Japan Record Awards in 1972. Her repertoire has continued to grow across successive decades."
+        ]
+      },
+      {
+        "id": "recognition",
+        "title": "New audiences, new chapters",
+        "paragraphs": [
+          "Wada released YONA YONA DANCE in 2021 and KANPAI FUNK in 2023. These later releases sit alongside a catalogue that began in the 1960s, connecting different chapters of her musical life."
+        ]
+      }
+    ],
+    "sources": [
+      {
+        "name": "Horipro & official artist profile",
+        "url": "https://horipro-music.jp/artist_member/wadaakiko/"
+      },
+      {
+        "name": "Akiko Wada official site",
+        "url": "https://www.wada-akiko.com/"
+      }
+    ],
+    "schema_version": 1,
+    "kind": "biography",
+    "cover": {
+      "kind": "monogram",
+      "initials": "AW",
+      "tone": "lilac"
+    },
+    "seo": {
+      "title": "Akiko Wada · pythoncontent",
+      "description": "Akiko Wada’s career brings together a distinctive singing voice and a wide-ranging presence in Japanese entertainment."
+    },
+    "reading_minutes": 1,
+    "related": [
+      {
+        "slug": "stevie-wonder",
+        "name": "Stevie Wonder",
+        "category": "Music",
+        "subtitle": "The sound of possibility",
+        "summary": "A story of rhythm, imagination, and a creative spirit that keeps moving.",
+        "cover": {
+          "kind": "monogram",
+          "initials": "SW",
+          "tone": "sage"
+        }
+      },
+      {
+        "slug": "elon-musk",
+        "name": "Elon Musk",
+        "category": "Business",
+        "subtitle": "From the internet to outer space",
+        "summary": "A journey through software, electric vehicles, and space exploration.",
+        "cover": {
+          "kind": "monogram",
+          "initials": "EM",
+          "tone": "blue"
+        }
+      },
+      {
+        "slug": "jane-pauley",
+        "name": "Jane Pauley",
+        "category": "Journalism",
+        "subtitle": "A different perspective",
+        "summary": "Curiosity, conversation, and the quiet power of asking a good question.",
+        "cover": {
+          "kind": "monogram",
+          "initials": "JP",
+          "tone": "rose"
+        }
+      }
+    ],
+    "tags": [
+      {
+        "slug": "music",
+        "label": "Music"
+      },
+      {
+        "slug": "performance",
+        "label": "Performance"
+      }
+    ],
+    "timeline": [
+      {
+        "year": 1968,
+        "title": "Recording debut",
+        "description": "Makes her debut with Hoshizora no Kodoku."
+      },
+      {
+        "year": 1972,
+        "title": "Singing award",
+        "description": "Ano Kane o Narasu no wa Anata earns recognition at the Japan Record Awards."
+      },
+      {
+        "year": 2021,
+        "title": "YONA YONA DANCE",
+        "description": "Releases YONA YONA DANCE."
+      },
+      {
+        "year": 2023,
+        "title": "KANPAI FUNK",
+        "description": "Adds KANPAI FUNK to her catalogue."
+      }
+    ],
+    "videos": []
+  },
+  {
+    "slug": "gabriele-salvatores",
+    "name": "Gabriele Salvatores",
+    "category": "Film",
+    "subtitle": "The world, reimagined",
+    "summary": "Looking beyond the everyday to find adventure, connection, and a new point of view.",
+    "role": "Film & theatre director",
+    "intro": "Gabriele Salvatores’s path runs from theatre in Milan to films that explore friendship, journeys, and unexpected worlds.",
+    "facts": [
+      {
+        "label": "From",
+        "value": "Naples, Italy",
+        "key": "birth_place"
+      },
+      {
+        "label": "Field",
+        "value": "Cinema & theatre",
+        "key": "field"
+      },
+      {
+        "label": "Early work",
+        "value": "Teatro dell’Elfo · 1972"
+      },
+      {
+        "label": "Known for",
+        "value": "Mediterraneo"
+      },
+      {
+        "label": "Occupation",
+        "key": "occupations",
+        "value": "Film director"
+      }
+    ],
+    "sections": [
+      {
+        "id": "beginnings",
+        "title": "Starting with the stage",
+        "paragraphs": [
+          "Born in Naples, Gabriele Salvatores moved to Milan and began his creative career in theatre. In 1972, he helped establish Teatro dell’Elfo, where stage experimentation became part of his practice."
+        ]
+      },
+      {
+        "id": "career",
+        "title": "From theatre to cinema",
+        "paragraphs": [
+          "His stage production of A Midsummer Night’s Dream led to a film adaptation in 1983. Later films included Marrakech Express and Mediterraneo, the latter receiving an Academy Award for foreign-language film."
+        ]
+      },
+      {
+        "id": "recognition",
+        "title": "Exploring different worlds",
+        "paragraphs": [
+          "His work has moved across genres, from the science-fiction setting of Nirvana to I’m Not Scared and the documentary Italy in a Day. Each format offers another way to tell a story through images."
+        ]
+      }
+    ],
+    "sources": [
+      {
+        "name": "Giffoni Film Festival",
+        "url": "https://www.giffonifilmfestival.it/en/ospiti-2017/item/2300-gabriele-salvatores.html"
+      }
+    ],
+    "schema_version": 1,
+    "kind": "biography",
+    "cover": {
+      "kind": "monogram",
+      "initials": "GS",
+      "tone": "peach"
+    },
+    "seo": {
+      "title": "Gabriele Salvatores · pythoncontent",
+      "description": "Gabriele Salvatores’s path runs from theatre in Milan to films that explore friendship, journeys, and unexpected worlds."
+    },
+    "reading_minutes": 1,
+    "related": [
+      {
+        "slug": "leonard-maltin",
+        "name": "Leonard Maltin",
+        "category": "Film",
+        "subtitle": "Life through a lens",
+        "summary": "An enduring love of cinema and the stories that stay with us after the credits.",
+        "cover": {
+          "kind": "monogram",
+          "initials": "LM",
+          "tone": "sand"
+        }
+      },
+      {
+        "slug": "elon-musk",
+        "name": "Elon Musk",
+        "category": "Business",
+        "subtitle": "From the internet to outer space",
+        "summary": "A journey through software, electric vehicles, and space exploration.",
+        "cover": {
+          "kind": "monogram",
+          "initials": "EM",
+          "tone": "blue"
+        }
+      },
+      {
+        "slug": "stevie-wonder",
+        "name": "Stevie Wonder",
+        "category": "Music",
+        "subtitle": "The sound of possibility",
+        "summary": "A story of rhythm, imagination, and a creative spirit that keeps moving.",
+        "cover": {
+          "kind": "monogram",
+          "initials": "SW",
+          "tone": "sage"
+        }
+      }
+    ],
+    "tags": [
+      {
+        "slug": "cinema",
+        "label": "Cinema"
+      },
+      {
+        "slug": "storytelling",
+        "label": "Storytelling"
+      }
+    ],
+    "timeline": [
+      {
+        "year": 1972,
+        "title": "Teatro dell’Elfo",
+        "description": "Helps establish the theatre company in Milan."
+      },
+      {
+        "year": 1983,
+        "title": "From stage to screen",
+        "description": "A Midsummer Night’s Dream becomes a film adaptation."
+      }
+    ],
+    "videos": []
+  }
+]

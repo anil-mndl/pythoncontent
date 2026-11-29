@@ -1,0 +1,19 @@
+<div class="grid gap-x-6 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
+  {% for article in articles %}
+  <article data-article="{{ article.title }}" class="{{ 'modern-card' if site_theme.id == 'modern' else 'group' }}">
+    <a href="{{ url_for('content_detail', kind='article', slug=article.slug) }}" class="{{ 'modern-card-link' if site_theme.id == 'modern' else 'block rounded-2xl focus-visible:outline-2 focus-visible:outline-forest' }}">
+      {% if article.cover.kind in ['image', 's3'] %}
+      <img src="{% if article.cover.kind == 's3' %}{{ url_for('content_cover_image', kind='article', slug=article.slug)|string + '?variant=card' }}{% else %}{{ article.cover.src }}{% endif %}" alt="{{ article.cover.alt }}" loading="lazy" class="aspect-[1.65] w-full rounded-2xl object-cover">
+      {% else %}
+      <div class="artwork artwork-{{ article.cover.tone }} relative flex aspect-[1.65] items-center justify-center overflow-hidden rounded-2xl" aria-hidden="true"><span class="font-editorial text-[72px] leading-none tracking-[-5px] italic">{{ article.cover.initials }}</span></div>
+      {% endif %}
+      <div class="{{ 'modern-card-copy' if site_theme.id == 'modern' else 'px-1 pt-4' }}">
+        <p class="text-[9px] font-semibold tracking-[1.6px] text-forest">{{ article.category|upper }}</p>
+        <h3 class="mt-2 font-editorial text-[27px] leading-tight tracking-[-0.6px]">{{ article.title }} <span aria-hidden="true" class="text-lg text-forest">↗</span></h3>
+        {% if article.published or article.author %}<p class="mt-1.5 text-xs text-muted">{% if article.author %}{{ article.author }}{% endif %}{% if article.author and article.published %} · {% endif %}{% if article.published %}<time datetime="{{ article.published }}">{{ article.published }}</time>{% endif %}</p>{% endif %}
+        <p class="mt-2.5 text-sm leading-6 text-muted">{{ article.summary }}</p>
+      </div>
+    </a>
+  </article>
+  {% endfor %}
+</div>

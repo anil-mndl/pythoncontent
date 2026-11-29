@@ -1,0 +1,24 @@
+          <article data-biography="{{ story.name }}" class="group">
+            <a href="{{ url_for('biography', slug=story.slug) }}" aria-label="Read the biography of {{ story.name }}" class="block rounded-2xl focus-visible:outline-2 focus-visible:outline-forest">
+            {% if story.cover.kind in ['image','s3'] %}
+            {% if story.cover.kind=='s3' %}
+            {% set cover_url = url_for('biography_related_image',slug=media_parent_slug,related_slug=story.slug) if media_parent_slug is defined else url_for('biography_cover_image',slug=story.slug) %}
+            {% else %}{% set cover_url = story.cover.src %}{% endif %}
+            <img src="{{ cover_url|string + '?variant=card' if story.cover.kind=='s3' else cover_url }}" alt="{{ story.cover.alt }}" loading="lazy" class="aspect-[1.65] w-full rounded-2xl object-cover">
+            {% else %}
+            <div class="artwork artwork-{{ story.cover.tone }} relative flex aspect-[1.65] items-center justify-center overflow-hidden rounded-2xl" aria-hidden="true">
+              <span class="absolute top-6 left-6 text-[9px] font-medium tracking-[2px]">{{ story.category|upper }}</span>
+              <svg class="absolute -right-10 -bottom-24 size-64 opacity-15" viewBox="0 0 240 240" fill="none"><circle cx="120" cy="120" r="110" stroke="currentColor"/><circle cx="120" cy="120" r="90" stroke="currentColor"/><circle cx="120" cy="120" r="70" stroke="currentColor"/><circle cx="120" cy="120" r="50" stroke="currentColor"/></svg>
+              <span class="relative font-editorial text-[72px] leading-none tracking-[-5px] italic transition duration-300 group-hover:-translate-y-1">{{ story.cover.initials }}</span>
+              <span class="absolute right-6 bottom-5 font-editorial text-2xl">✳</span>
+              <span class="absolute bottom-6 left-6 text-[8px] tracking-[1.6px]">A LIFE IN PERSPECTIVE</span>
+            </div>
+            {% endif %}
+            <div class="px-1 pt-4">
+              <div class="flex items-center justify-between gap-3"><p class="text-[9px] font-semibold tracking-[1.6px] text-forest">{{ story.category|upper }}</p><span class="text-[10px] text-muted">PROFILE {{ '%02d'|format(profile_number) }}</span></div>
+              <h3 class="mt-2 font-editorial text-[27px] leading-tight tracking-[-0.6px]">{{ story.name }} <span aria-hidden="true" class="inline-block text-lg text-forest transition group-hover:translate-x-1">↗</span></h3>
+              <p class="mt-1.5 text-xs font-medium text-ink/80">{{ story.subtitle }}</p>
+              <p class="mt-2.5 text-sm leading-6 text-muted">{{ story.summary }}</p>
+            </div>
+            </a>
+          </article>

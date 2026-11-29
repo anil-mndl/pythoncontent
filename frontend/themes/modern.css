@@ -1,0 +1,86 @@
+@import "../styles.css";
+
+@theme {
+  --color-paper: #f4f4fc;
+  --color-ink: #191d39;
+  --color-forest: #3c3c9d;
+  --color-muted: #5c6078;
+  --font-sans: "Avenir Next", "Segoe UI", Arial, sans-serif;
+  --font-editorial: "Avenir Next", "Segoe UI", Arial, sans-serif;
+}
+
+@layer base {
+  ::selection { background: #dadaff; }
+  :focus-visible { outline: 3px solid #5554d4; outline-offset: 4px; }
+}
+
+@layer components {
+  .modern-skip { position: absolute; left: 1rem; top: -6rem; z-index: 50; padding: 1rem; background: #292d79; color: white; }
+  .modern-skip:focus { top: 1rem; }
+  .modern-header { background: white; border-bottom: 1px solid #dadaea; }
+  .modern-header-inner { max-width: 88rem; margin: auto; padding: 1.5rem 3rem; display: flex; justify-content: space-between; align-items: center; gap: 1.5rem; }
+  .modern-brand { display: inline-flex; align-items: center; gap: .6rem; font-size: 1.35rem; font-weight: 800; letter-spacing: -.06em; }
+  .modern-brand-mark { display: grid; place-items: center; width: 2.1rem; height: 2.1rem; background: #292d79; color: white; border-radius: .3rem; }
+  .modern-brand-dot { color: #e8784e; font-size: .6rem; align-self: flex-start; margin-top: .4rem; }
+  .modern-navigation { display: flex; flex-wrap: wrap; align-items: center; gap: 1.8rem; font-size: .8rem; font-weight: 600; }
+  .modern-navigation a[aria-current] { color: #3c3c9d; text-decoration: underline; text-underline-offset: .5rem; text-decoration-thickness: 2px; }
+  .modern-shell { max-width: 88rem; margin: auto; padding: 0 3rem; }
+  .modern-footer { padding: 2.5rem 0; border-top: 2px solid #292d79; display: flex; justify-content: space-between; gap: 2rem; font-size: .75rem; }
+  .modern-footer p { margin-top: .7rem; color: #5c6078; }
+  .modern-footer nav { display: flex; align-items: center; flex-wrap: wrap; gap: 1.25rem; }
+  .modern-site .font-editorial { font-weight: 650; letter-spacing: -.045em; }
+  .modern-site .rounded-2xl { border-radius: .5rem; }
+  .modern-site [class*="bg-[#edf0e6]"] { background-color: #e8e8fb; }
+  .modern-site .artwork-sage { background-color: #dedff7; color: #393d82; }
+  .modern-site .artwork-rose { background-color: #f5dfdf; color: #8b3f65; }
+  .modern-site .artwork-sand { background-color: #f7e7c9; color: #805934; }
+  .modern-site .artwork-blue { background-color: #d8e9f7; color: #345d8b; }
+  .modern-site .artwork-lilac { background-color: #e9dff8; color: #6b3e94; }
+  .modern-site .artwork-peach { background-color: #f5dfce; color: #924d38; }
+  .modern-hero { display: grid; grid-template-columns: 1.15fr 1fr; gap: 4rem; align-items: center; padding: 4.5rem 0; }
+  .modern-eyebrow { font-size: .62rem; font-weight: 750; letter-spacing: .17em; color: #3c3c9d; text-transform: uppercase; }
+  .modern-hero h1 { margin-top: 1.5rem; font-size: clamp(4rem, 7.3vw, 7.4rem); font-weight: 750; line-height: .97; letter-spacing: -.075em; }
+  .modern-hero h1 span { color: #4c4bb6; }
+  .modern-hero-intro { margin-top: 1.6rem; font-size: 1rem; line-height: 1.8; color: #5c6078; }
+  .modern-hero-link { display: inline-flex; gap: 2rem; margin-top: 1.5rem; font-size: .75rem; font-weight: 650; }
+  .modern-hero-art { position: relative; display: flex; min-height: 29rem; flex-direction: column; overflow: hidden; border-radius: .5rem; padding: 2rem; color: white; background: #292d79; }
+  .modern-art-label { font-size: .58rem; letter-spacing: .17em; z-index: 1; }
+  .modern-art-symbol { position: relative; font-size: 17rem; font-weight: 500; line-height: 1.15; text-align: center; letter-spacing: -.1em; color: #e2e3ff; }
+  .modern-art-caption { z-index: 1; margin-top: auto; font-size: 1.4rem; font-weight: 600; line-height: 1.3; letter-spacing: -.04em; }
+  .modern-art-sticker { position: absolute; right: 1.5rem; bottom: 2rem; display: grid; place-content: center; width: 5.5rem; height: 5.5rem; border-radius: 50%; background: #f39467; color: #292d59; font-size: .65rem; font-weight: 800; text-align: center; letter-spacing: .08em; transform: rotate(12deg); }
+  .modern-orbit { position: absolute; border: 1px solid #aaaaff45; border-radius: 50%; width: 33rem; height: 33rem; right: -10rem; top: -5rem; }
+  .modern-orbit-two { width: 23rem; height: 23rem; right: -5rem; top: 0; }
+  .modern-library { border-top: 2px solid #292d79; padding: 2.5rem 0 4rem; scroll-margin-top: 1.5rem; }
+  .modern-results > .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+  .modern-card { min-width: 0; background: white; border: 1px solid #dadaea; border-radius: .5rem; overflow: hidden; }
+  .modern-card-link { display: block; height: 100%; }
+  .modern-card-image { position: relative; }
+  .modern-card-image img { width: 100%; aspect-ratio: 1.8; object-fit: cover; }
+  .modern-card-monogram { position: relative; display: grid; place-items: center; aspect-ratio: 1.8; overflow: hidden; }
+  .modern-card-initials { position: relative; z-index: 1; font-size: 5.5rem; font-weight: 750; letter-spacing: -.08em; transition: transform 200ms; }
+  .modern-card-link:hover .modern-card-initials { transform: translateY(-.3rem); }
+  .modern-card-orbit { position: absolute; width: 15rem; height: 15rem; border: 1px solid currentColor; border-radius: 50%; right: -2rem; bottom: -9rem; opacity: .25; }
+  .modern-card-number { position: absolute; right: 1rem; bottom: 1rem; display: grid; place-items: center; width: 2rem; height: 2rem; background: white; border-radius: 50%; color: #292d79; font-size: .6rem; font-weight: 700; }
+  .modern-card-copy { padding: 1.5rem; }
+  .modern-card h3 { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: .7rem; font-size: 1.65rem; font-weight: 700; line-height: 1.25; letter-spacing: -.05em; overflow-wrap: anywhere; }
+  .modern-card h3 span { color: #4c4bb6; font-size: 1.1rem; }
+  .modern-card-subtitle { margin-top: .5rem; font-size: .7rem; font-weight: 650; }
+  .modern-card-summary { margin-top: .7rem; font-size: .85rem; line-height: 1.8; color: #5c6078; }
+  .modern-about { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem 4rem; background: #e8e8fb; padding: 2.5rem; margin-bottom: 3rem; border-radius: .5rem; }
+  .modern-about > .modern-eyebrow { grid-column: 1 / -1; }
+  .modern-about h2 { font-size: 2.4rem; font-weight: 700; line-height: 1.1; letter-spacing: -.055em; }
+  .modern-about div p { font-size: .85rem; line-height: 1.8; color: #5c6078; }
+  .modern-about div a { display: inline-block; margin-top: 1.2rem; font-size: .75rem; font-weight: 650; color: #3c3c9d; }
+}
+
+@media (max-width: 700px) {
+  .modern-header-inner { padding: 1.25rem; flex-wrap: wrap; }
+  .modern-navigation { width: 100%; gap: 1rem; justify-content: space-between; font-size: .72rem; }
+  .modern-shell { padding: 0 1.25rem; }
+  .modern-footer { flex-direction: column; }
+  .modern-hero { grid-template-columns: 1fr; padding: 2.5rem 0; gap: 2rem; }
+  .modern-hero-art { min-height: 23rem; }
+  .modern-art-symbol { font-size: 13rem; }
+  .modern-results > .grid { grid-template-columns: 1fr; }
+  .modern-about { grid-template-columns: 1fr; padding: 1.5rem; gap: 1.5rem; }
+}

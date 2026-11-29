@@ -1,0 +1,7 @@
+          <form method="get" action="{{ url_for('search') }}" role="search" class="mt-7 flex max-w-xl items-center gap-2 rounded-xl border border-ink/15 bg-white p-2 shadow-[0_3px_15px_#202a2504] focus-within:border-forest">
+            <svg class="ml-3 size-5 shrink-0 text-muted" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>
+            <label for="search" class="sr-only">Search biographies</label>
+            <input id="search" name="q" value="{{ query }}" maxlength="200" placeholder="Who are you curious about?" class="min-w-0 flex-1 bg-transparent px-1 py-3 text-sm outline-none placeholder:text-muted">
+            {% if category is not none %}<input type="hidden" name="category" value="{{ category }}">{% endif %}
+            <button type="submit" class="rounded-lg bg-forest px-4 py-3 text-sm font-medium text-white transition hover:bg-ink sm:px-6">Search</button>
+          </form>

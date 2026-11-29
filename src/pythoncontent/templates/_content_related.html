@@ -1,0 +1,22 @@
+{% if story.related %}
+<section id="related" aria-labelledby="related-heading" class="scroll-mt-8 border-t border-ink/10 pt-10 pb-14">
+  <p class="mb-2 text-[10px] font-semibold tracking-[2px] text-forest">FOLLOW YOUR CURIOSITY</p>
+  <h2 id="related-heading" class="mb-7 font-editorial text-4xl tracking-[-1px]">Keep exploring</h2>
+  <div class="grid gap-x-6 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
+    {% for item in story.related %}
+    <article class="min-w-0">
+      <a href="{{ url_for('content_detail', kind=item.kind, slug=item.slug) }}" class="group block rounded-2xl focus-visible:outline-2 focus-visible:outline-forest">
+        {% if item.cover.kind in ['image', 's3'] %}
+        <img src="{% if item.cover.kind == 's3' %}{{ url_for('content_related_image', kind=story.kind, slug=story.slug, related_kind=item.kind, related_slug=item.slug)|string + '?variant=card' }}{% else %}{{ item.cover.src }}{% endif %}" alt="{{ item.cover.alt }}" loading="lazy" class="aspect-[4/3] w-full rounded-2xl object-cover">
+        {% else %}
+        <div class="artwork artwork-{{ item.cover.tone }} flex aspect-[4/3] items-center justify-center overflow-hidden rounded-2xl" aria-hidden="true"><span class="font-editorial text-8xl tracking-[-4px] italic">{{ item.cover.initials }}</span></div>
+        {% endif %}
+        <p class="mt-5 text-[10px] font-semibold tracking-[1.5px] text-forest uppercase">{{ item.kind }} <span aria-hidden="true">·</span> {{ item.category }}</p>
+        <h3 class="mt-2 font-editorial text-2xl leading-tight tracking-[-.5px] wrap-anywhere group-hover:text-forest">{{ item.title }}</h3>
+        <p class="mt-3 text-sm leading-7 text-muted wrap-anywhere">{{ item.summary }}</p>
+      </a>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}

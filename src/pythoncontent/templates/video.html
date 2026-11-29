@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block title %}{{ video.title }} · {{ request.state.tenant.name }}{% endblock %}
+{% block description %}{{ video.description }}{% endblock %}
+{% block content %}
+<nav aria-label="Breadcrumb" class="flex flex-wrap gap-2 pt-7 text-xs leading-6 text-muted"><a href="/" class="hover:text-forest">Home</a><span aria-hidden="true">/</span><a href="{{ url_for('biography',slug=story.slug) }}" class="hover:text-forest">{{ story.name }}</a><span aria-hidden="true">/</span><a href="{{ url_for('biography_videos',slug=story.slug) }}" class="hover:text-forest">Videos</a></nav>
+<header class="max-w-4xl pt-10 pb-9"><p class="mb-4 text-[10px] font-semibold tracking-[2px] text-forest">WATCH & LISTEN / {{ story.name|upper }}</p><h1 class="font-editorial text-[clamp(2.8rem,5vw,4.2rem)] leading-[1.1] tracking-[-1.5px] wrap-anywhere">{{ video.title }}<span class="text-forest">.</span></h1><p class="mt-5 max-w-2xl text-sm leading-7 text-muted">{{ video.description }}</p></header>
+<div class="grid items-start gap-8 pb-16 lg:grid-cols-[1fr_270px]">
+  <section aria-label="Video player" class="min-w-0">
+    <div class="relative aspect-video overflow-hidden rounded-2xl border border-forest/10 bg-[#edf0e6]">
+      <button id="play-video" type="button" disabled class="absolute inset-0 flex flex-col items-center justify-center gap-4 p-5 text-forest hover:bg-forest/5"><span aria-hidden="true" class="flex size-16 items-center justify-center rounded-full border border-forest/20 bg-white/60 text-2xl sm:size-20">▶</span><span class="text-sm font-medium">Play video</span><span class="text-xs text-muted">YouTube player loads when you press play</span></button>
+      <iframe id="video-player" hidden data-src="https://www.youtube-nocookie.com/embed/{{ video.youtube_id }}" title="{{ video.title }}" tabindex="0" class="h-full w-full" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    </div>
+    <p class="mt-4 text-xs leading-6 text-muted">Prefer to watch elsewhere? <a href="https://www.youtube.com/watch?v={{ video.youtube_id }}" class="text-forest underline underline-offset-4">Open on YouTube ↗</a></p><noscript><p class="mt-3 text-xs leading-6 text-muted">Use the YouTube link to watch without JavaScript.</p></noscript>
+  </section>
+  <aside class="rounded-2xl border border-forest/10 bg-[#edf0e6] p-6"><p class="text-[10px] font-semibold tracking-[1.5px] text-forest">KEEP EXPLORING</p><h2 class="mt-4 font-editorial text-3xl wrap-anywhere">{{ story.name }}</h2><p class="mt-3 text-sm leading-7 text-muted">{{ story.summary }}</p><a href="{{ url_for('biography',slug=story.slug) }}" class="mt-5 inline-block text-xs font-medium text-forest hover:underline">Read the biography →</a><a href="{{ url_for('biography_videos',slug=story.slug) }}" class="mt-4 block text-xs text-forest hover:underline">← All videos for {{ story.name }}</a></aside>
+</div>
+<script src="{{ url_for('static',path='video.js') }}" defer></script>
+{% endblock %}

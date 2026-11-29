@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="{% block description %}People, ideas, and new perspectives. Explore {{ site_theme.name }}.{% endblock %}">
+  <title>{% block title %}People in focus · {{ site_theme.name }}{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', path=site_theme.css_path) }}?v={{ site_theme.version }}">
+  <script src="{{ url_for('static', path='images.js') }}"></script>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23292d79'/%3E%3Cpath d='M9 23V9h7a5 5 0 010 10h-3v4zm4-8h3a1 1 0 000-2h-3z' fill='white'/%3E%3C/svg%3E">
+</head>
+<body class="bg-paper text-ink font-sans modern-site" data-theme="modern">
+  <a href="#main" class="modern-skip">Skip to content</a>
+  <header class="modern-header">
+    <div class="modern-header-inner">
+      <a href="/" aria-label="{{ site_theme.name }} home" class="modern-brand"><span class="modern-brand-mark" aria-hidden="true">↗</span>{{ site_theme.name }}<span class="modern-brand-dot" aria-hidden="true">●</span></a>
+      <nav aria-label="Main navigation" class="modern-navigation flex-wrap">
+        <a href="/" {% if request.url.path == '/' %}aria-current="page"{% endif %}>Discover</a>
+        <a href="{{ url_for('biography_index') }}" {% if request.url.path.startswith('/biography') %}aria-current="page"{% endif %}>Biographies</a>
+        <a href="{{ url_for('article_index') }}" {% if request.url.path == '/articles' or request.url.path.startswith('/article/') %}aria-current="page"{% endif %}>Articles</a>
+        <a href="{{ url_for('category_index') }}" {% if request.url.path.startswith('/categor') %}aria-current="page"{% endif %}>Categories</a>
+        <a href="{{ url_for('topic_index') }}" {% if request.url.path.startswith('/tag') or request.url.path.startswith('/bio/') %}aria-current="location"{% endif %}>Topics</a>
+        <a href="{{ url_for('search') }}" {% if request.url.path == '/search' %}aria-current="page"{% endif %}>Search <span aria-hidden="true">↗</span></a>
+      </nav>
+    </div>
+  </header>
+  <div class="modern-shell">
+    <main id="main">{% block content %}{% endblock %}</main>
+    <footer class="modern-footer"><div><a href="/" class="modern-brand">{{ site_theme.name }}<span class="modern-brand-dot" aria-hidden="true">●</span></a><p>New people. New perspectives.</p></div><nav aria-label="Footer navigation"><a href="{{ url_for('about') }}">About</a><a href="{{ url_for('contact') }}">Contact</a><a href="{{ url_for('terms_page') }}">Terms of use</a><a href="{{ url_for('privacy_page') }}">Privacy policy</a><a href="#main">Back to top ↑</a></nav></footer>
+  </div>
+</body>
+</html>

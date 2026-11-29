@@ -1,0 +1,5 @@
+{% extends 'base.html' %}
+{% block title %}Content not found · {{ request.state.tenant.name }}{% endblock %}
+{% block content %}
+<section class="py-20 text-center"><p class="text-xs tracking-widest text-forest">404</p><h1 class="mt-4 font-editorial text-4xl">Content not found</h1><p class="mt-4 text-sm text-muted">This page is unavailable. Explore the collection to find another story.</p><a href="/" class="mt-6 inline-block rounded-lg bg-forest px-5 py-3 text-sm text-white">Back to the collection →</a></section>
+{% endblock %}

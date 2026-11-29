@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="{% block description %}Discover the people, ideas, and extraordinary lives behind the stories. Explore {{ request.state.tenant.name }}'s biography collection.{% endblock %}">
+  <title>{% block title %}Discover extraordinary lives · {{ request.state.tenant.name }}{% endblock %}</title>
+  {% if site_theme is defined %}<link rel="stylesheet" href="{{ url_for('static', path=site_theme.css_path) }}?v={{ site_theme.version }}">{% else %}<link rel="stylesheet" href="{{ url_for('static', path='site.css') }}?v={{ request.app.state.asset_version if request.app is defined else 'pythoncontent' }}">{% endif %}
+  <script src="{{ url_for('static', path='images.js') }}"></script>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23275b45'/%3E%3Ctext x='16' y='23' text-anchor='middle' fill='white' font-family='Georgia' font-size='25'%3Ep%3C/text%3E%3C/svg%3E">
+</head>
+<body class="bg-paper text-ink font-sans"{% if site_theme is defined %} data-theme="{{ site_theme.id }}"{% endif %}>
+  <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-lg focus:bg-forest focus:px-5 focus:py-3 focus:text-white">Skip to content</a>
+  <div class="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
+    <header class="flex min-h-24 flex-wrap items-center justify-between gap-x-5 gap-y-4 border-b border-ink/10 py-5 md:flex-nowrap">
+      <a href="/" aria-label="{{ request.state.tenant.name }} home" class="flex items-center gap-3">
+        <span class="grid size-9 grid-cols-2 gap-1 rounded-xl bg-forest p-2.5" aria-hidden="true"><span class="rounded-sm bg-white"></span><span class="rounded-sm bg-white/50"></span><span class="rounded-sm bg-white/50"></span><span class="rounded-sm bg-white"></span></span>
+        <span class="text-xl font-semibold tracking-[-0.8px]">{{ request.state.tenant.name }}<span class="text-forest">.</span></span>
+      </a>
+      <nav aria-label="Main navigation" class="flex w-full flex-wrap items-center justify-between gap-4 text-sm md:w-auto sm:gap-5 lg:gap-8">
+        <a href="/" {% if request.url.path == '/' %}aria-current="page"{% endif %} class="hidden lg:inline {% if request.url.path == '/' %}font-semibold text-forest{% endif %}">Discover</a>
+        <a href="{{ url_for('biography_index') }}" {% if request.url.path.startswith('/biography') %}aria-current="page"{% endif %} class="hover:text-forest {% if request.url.path.startswith('/biography') %}font-semibold text-forest{% endif %}">Biographies</a>
+        <a href="{{ url_for('article_index') }}" {% if request.url.path == '/articles' or request.url.path.startswith('/article/') %}aria-current="page"{% endif %} class="hover:text-forest {% if request.url.path == '/articles' or request.url.path.startswith('/article/') %}font-semibold text-forest{% endif %}">Articles</a>
+        <a href="{{ url_for('category_index') }}" {% if request.url.path.startswith('/categor') %}aria-current="page"{% endif %} class="hover:text-forest {% if request.url.path.startswith('/categor') %}font-semibold text-forest{% endif %}">Categories</a>
+        <a href="{{ url_for('topic_index') }}" {% if request.url.path.startswith('/tag') or request.url.path.startswith('/bio/') %}aria-current="location"{% endif %} class="hover:text-forest {% if request.url.path.startswith('/tag') or request.url.path.startswith('/bio/') %}font-semibold text-forest{% endif %}">Topics</a>
+        <a href="{{ url_for('search') }}" {% if request.url.path == '/search' %}aria-current="page"{% endif %} class="hover:text-forest {% if request.url.path == '/search' %}font-semibold text-forest{% endif %}">Search</a>
+      </nav>
+    </header>
+
+    <main id="main">{% block content %}{% endblock %}</main>
+    <footer class="border-t border-ink/10 py-8 text-xs text-muted"><div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center"><a href="/" class="text-base font-semibold tracking-[-.5px] text-ink">{{ request.state.tenant.name }}<span class="text-forest">.</span></a><p>A collection of lives. A connection between people.</p></div><nav aria-label="Footer navigation" class="mt-6 flex flex-wrap gap-x-6 gap-y-3 border-t border-ink/10 pt-5"><a href="{{ url_for('about') }}" class="hover:text-forest">About</a><a href="{{ url_for('contact') }}" class="hover:text-forest">Contact</a><a href="{{ url_for('terms_page') }}" class="hover:text-forest">Terms of use</a><a href="{{ url_for('privacy_page') }}" class="hover:text-forest">Privacy policy</a><a href="#main" class="ml-auto hover:text-forest">Back to top ↑</a></nav></footer>
+  </div>
+</body>
+</html>

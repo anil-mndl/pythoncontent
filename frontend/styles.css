@@ -1,0 +1,43 @@
+@import "tailwindcss";
+@source "../src/pythoncontent/templates";
+
+@theme {
+  --color-paper: #f8f8f3;
+  --color-ink: #202a25;
+  --color-forest: #275b45;
+  --color-muted: #61695e;
+  --font-sans: "Inter", "Helvetica Neue", Arial, sans-serif;
+  --font-editorial: Georgia, "Times New Roman", serif;
+}
+
+@layer base {
+  html { scroll-behavior: smooth; }
+  body { -webkit-font-smoothing: antialiased; }
+  ::selection { background: #d7e4cb; }
+  a, button, input { outline-offset: 5px; }
+}
+
+@layer components {
+  .artwork {
+    background-image: radial-gradient(ellipse at 15% 10%, #ffffff80, transparent 70%);
+  }
+  .artwork::after {
+    content: "";
+    position: absolute;
+    inset: 12px;
+    border: 1px solid #ffffff60;
+    border-radius: 12px;
+    pointer-events: none;
+  }
+  .artwork-sage { background-color: #d4dfc9; color: #31543f; }
+  .artwork-rose { background-color: #e5d6d2; color: #795450; }
+  .artwork-sand { background-color: #e7dfc9; color: #766b40; }
+  .artwork-blue { background-color: #d4dfe1; color: #456878; }
+  .artwork-lilac { background-color: #e0dbea; color: #6b577d; }
+  .artwork-peach { background-color: #e8d3bf; color: #8a6244; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition-duration: 0.01ms !important; }
+}

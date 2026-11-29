@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% block title %}{{ story.seo.title }}{% endblock %}
+{% block description %}{{ story.seo.description }}{% endblock %}
+{% block content %}
+<nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-2 pt-7 text-xs leading-6 text-muted">
+  <a href="/" class="hover:text-forest">Home</a><span aria-hidden="true">/</span><span>Articles</span><span aria-hidden="true">/</span><span aria-current="page">{{ story.title }}</span>
+</nav>
+<article class="pt-9 sm:pt-12">
+  <header class="mx-auto max-w-3xl pb-9 text-center sm:pb-12">
+    <p class="text-[10px] font-semibold tracking-[2px] text-forest uppercase">{{ story.category }} <span aria-hidden="true">·</span> Article</p>
+    <h1 class="mt-5 font-editorial text-[clamp(2.7rem,5.5vw,4.8rem)] leading-[1.06] tracking-[-1.5px] wrap-anywhere">{{ story.title }}</h1>
+    <p class="mt-6 text-lg leading-8 text-muted wrap-anywhere sm:text-xl">{{ story.summary }}</p>
+    <div class="mt-7 flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs text-muted">
+      {% if story.get('author') %}<span class="font-medium text-ink">By {{ story.author }}</span>{% endif %}
+      {% if story.get('published') %}<time datetime="{{ story.published }}">{{ story.published }}</time>{% endif %}
+      <span>{{ story.reading_minutes }} min read</span>
+    </div>
+  </header>
+  {% include '_content_cover.html' %}
+  {% if story.get('video') %}
+  <figure class="mx-auto mb-10 max-w-3xl">
+    <iframe class="aspect-video w-full rounded-2xl" src="https://www.youtube-nocookie.com/embed/{{ story.video.youtube_id }}" title="{{ story.video.title }}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+    <figcaption class="mt-3 text-sm leading-6 text-muted wrap-anywhere">{{ story.video.description }}</figcaption>
+  </figure>
+  {% endif %}
+  {% include '_content_sections.html' %}
+  {% if story.get('affiliate') %}
+  <div class="mx-auto mb-10 max-w-3xl rounded-2xl border border-line bg-paper p-6 text-center">
+    <a class="inline-flex rounded-full bg-forest px-6 py-3 text-sm font-semibold text-white" href="{{ story.affiliate.url }}" target="_blank" rel="sponsored noopener noreferrer">{{ story.affiliate.cta_label }}</a>
+  </div>
+  {% endif %}
+  {% include '_content_gallery.html' %}
+</article>
+{% include '_content_related.html' %}
+{% endblock %}

@@ -1,0 +1,12 @@
+{% if results.total %}
+<div class="mt-10 flex flex-wrap items-center justify-between gap-5 border-t border-ink/10 pt-6">
+  <p class="text-xs text-muted">Showing {{ results.start }}–{{ results.end }} of {{ results.total }}</p>
+  {% if results.pages > 1 %}
+  <nav aria-label="Pagination" class="flex flex-wrap items-center gap-1.5 text-xs">
+    {% if results.page > 1 %}<a rel="prev" href="{{ request.url.include_query_params(page=results.page-1) }}#library" class="rounded-lg border border-ink/10 px-3 py-2.5 hover:border-forest">← Previous</a>{% else %}<span aria-disabled="true" class="px-3 py-2.5 text-muted">← Previous</span>{% endif %}
+    {% for number in page_numbers %}{% if number is none %}<span class="px-1" aria-hidden="true">…</span>{% else %}<a href="{{ request.url.include_query_params(page=number) }}#library" aria-label="Page {{ number }}" {% if number == results.page %}aria-current="page"{% endif %} class="rounded-lg border px-3 py-2.5 {% if number == results.page %}border-forest bg-forest text-white{% else %}border-ink/10 hover:border-forest{% endif %}">{{ number }}</a>{% endif %}{% endfor %}
+    {% if results.page < results.pages %}<a rel="next" href="{{ request.url.include_query_params(page=results.page+1) }}#library" class="rounded-lg border border-ink/10 px-3 py-2.5 hover:border-forest">Next →</a>{% else %}<span aria-disabled="true" class="px-3 py-2.5 text-muted">Next →</span>{% endif %}
+  </nav>
+  {% endif %}
+</div>
+{% endif %}

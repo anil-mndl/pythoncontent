@@ -1,0 +1,53 @@
+<div class="grid items-start gap-10 border-t border-ink/10 pt-9 pb-12 lg:grid-cols-[220px_1fr] lg:gap-16 lg:pt-12">
+  <aside class="space-y-7 lg:sticky lg:top-8">
+    <nav aria-label="In this {{ story.kind }}">
+      <h2 class="text-[10px] font-semibold tracking-[1.7px] text-forest uppercase">In this {{ story.kind }}</h2>
+      <ul class="mt-5 space-y-4 border-l border-ink/15 text-xs leading-5 text-muted">
+        {% for section in story.sections %}<li><a href="#{{ section.id }}" class="block border-l-2 border-transparent pl-4 hover:border-forest hover:text-forest">{{ section.title }}</a></li>{% endfor %}
+        {% if story.kind == 'product' and story.specifications %}<li><a href="#specifications" class="block border-l-2 border-transparent pl-4 hover:border-forest hover:text-forest">Specifications</a></li>{% endif %}
+        {% if story.kind == 'product' and story.features %}<li><a href="#features" class="block border-l-2 border-transparent pl-4 hover:border-forest hover:text-forest">Features</a></li>{% endif %}
+        {% if story.sources %}<li><a href="#sources-heading" class="block border-l-2 border-transparent pl-4 hover:border-forest hover:text-forest">Sources & further reading</a></li>{% endif %}
+        {% if story.images %}<li><a href="#images" class="block border-l-2 border-transparent pl-4 hover:border-forest hover:text-forest">Images</a></li>{% endif %}
+        {% if story.related %}<li><a href="#related" class="block border-l-2 border-transparent pl-4 hover:border-forest hover:text-forest">Related content</a></li>{% endif %}
+      </ul>
+    </nav>
+    {% if story.tags %}
+    <section aria-labelledby="topics-heading" class="rounded-2xl border border-forest/10 bg-[#edf0e6] p-5">
+      <h2 id="topics-heading" class="font-editorial text-2xl">Topics</h2>
+      <div class="mt-4 flex flex-wrap gap-2">{% for tag in story.tags %}<span class="rounded-full border border-forest/20 bg-white/50 px-3 py-2 text-xs text-forest">{{ tag.label }}</span>{% endfor %}</div>
+    </section>
+    {% endif %}
+  </aside>
+  <div class="min-w-0 max-w-3xl">
+    <p class="mb-10 border-b border-ink/10 pb-8 font-editorial text-2xl leading-9 wrap-anywhere">{{ story.intro }}</p>
+    {% for section in story.sections %}
+    <section id="{{ section.id }}" aria-labelledby="heading-{{ section.id }}" class="mb-10 scroll-mt-8">
+      <h2 id="heading-{{ section.id }}" class="font-editorial text-3xl leading-tight tracking-[-.7px] sm:text-4xl">{{ section.title }}</h2>
+      {% for paragraph in section.paragraphs %}<p class="mt-4 text-base leading-8 text-muted wrap-anywhere">{{ paragraph }}</p>{% endfor %}
+    </section>
+    {% endfor %}
+    {% if story.kind == 'product' and story.specifications %}
+    <section id="specifications" aria-label="Specifications" class="mb-10 scroll-mt-8 rounded-2xl border border-ink/10 bg-white/50 p-6 sm:p-8">
+      <h2 class="font-editorial text-3xl tracking-[-.7px]">Specifications</h2>
+      <dl class="mt-5 divide-y divide-ink/10">
+        {% for fact in story.specifications %}
+        <div class="grid gap-2 py-4 sm:grid-cols-[1fr_2fr]"><dt class="text-sm font-medium wrap-anywhere">{{ fact.label }}</dt><dd class="text-sm leading-6 text-muted wrap-anywhere">{% if fact.get('values') %}<ul class="space-y-1">{% for value in fact['values'] %}<li>{{ value }}</li>{% endfor %}</ul>{% else %}{{ fact.value }}{% endif %}</dd></div>
+        {% endfor %}
+      </dl>
+    </section>
+    {% endif %}
+    {% if story.kind == 'product' and story.features %}
+    <section id="features" aria-label="Features" class="mb-10 scroll-mt-8">
+      <h2 class="font-editorial text-3xl tracking-[-.7px]">Features</h2>
+      <ul class="mt-5 list-disc space-y-3 pl-5 text-base leading-8 text-muted">{% for feature in story.features %}<li class="pl-1 wrap-anywhere">{{ feature }}</li>{% endfor %}</ul>
+    </section>
+    {% endif %}
+    {% if story.get('updated') %}<p class="mb-6 text-xs text-muted">Last updated <time datetime="{{ story.updated.date }}">{{ story.updated.label }}</time></p>{% endif %}
+    {% if story.sources %}
+    <section class="border-t border-ink/10 pt-6" aria-labelledby="sources-heading">
+      <h2 id="sources-heading" class="scroll-mt-8 text-[10px] font-semibold tracking-[1.7px] text-forest">SOURCES & FURTHER READING</h2>
+      <ul class="mt-3 space-y-2">{% for source in story.sources %}<li><a href="{{ source.url }}" class="text-sm leading-7 text-muted underline decoration-ink/20 underline-offset-4 hover:text-forest">{{ source.name }} <span aria-hidden="true">↗</span></a></li>{% endfor %}</ul>
+    </section>
+    {% endif %}
+  </div>
+</div>

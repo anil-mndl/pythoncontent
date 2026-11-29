@@ -1,0 +1,214 @@
+"""FastAPI entry point for the new Python project."""
+
+from contextlib import asynccontextmanager
+import os
+from pathlib import Path
+from types import MappingProxyType
+from urllib.parse import urlencode
+
+from fastapi import APIRouter, FastAPI, HTTPException, Query, Request, Response
+from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from sqlalchemy.exc import SQLAlchemyError
+
+from pythoncontent.catalog import CatalogPage, PAGE_SIZE, SortOrder, category_slug, pagination_numbers
+from pythoncontent.content_schema import BiographyDocument
+from pythoncontent.config import load_environment
+from pythoncontent.content_versions import document_etag
+from pythoncontent.editing_api import router as editing_router
+from pythoncontent.runtime import create_runtime
+from pythoncontent.site_runtime import SiteRuntimeRegistry
+from pythoncontent.rendering import templates
+from pythoncontent.themes import get_theme
+from pythoncontent.agent_keys import build_agent_key_store
+from pythoncontent.agent_api import router as agent_router, public_router as agent_public_router
+from pythoncontent.discovery_pages import router as discovery_router
+from pythoncontent.public_pages import router as public_router
+from pythoncontent.tenancy import TenantMiddleware, TenantRegistry
+from pythoncontent.page_cache import PageCache, PageCacheMiddleware
+from pythoncontent.s3_images import S3Images, S3Settings
+from pythoncontent.media_routes import router as media_router, upload_router
+from pythoncontent.content_pages import render_detail, router as content_pages_router
+from pythoncontent.content_api import router as content_api_router
+from pythoncontent.content_listing import article_previews, router as content_listing_router
+
+load_environment()
+
+pages = APIRouter()
+legacy_pages = APIRouter()
+
+
+def catalog_not_found(request: Request, title: str) -> HTMLResponse:
+    return templates.TemplateResponse(
+        request=request, name="catalog_not_found.html", status_code=404,
+        context={"title":title},
+    )
+
+
+def catalog_context(request: Request, *, mode: str, query: str = "", category: str | None = None,
+                    page: int = 1, sort: SortOrder = "name", page_size: int = PAGE_SIZE, categories=None) -> dict | HTMLResponse:
+    repository = request.state.database
+    if categories is None:
+        categories = repository.category_counts()
+    if category is not None and category not in {item.name for item in categories}:
+        return catalog_not_found(request,"Category not found")
+    prompt = mode == "search" and not query and category is None
+    results = CatalogPage([],0,page,page_size) if prompt else repository.browse(
+        query=query, category=category,
+        page=page, page_size=page_size, sort=sort,
+    )
+    if page > results.pages:
+        return catalog_not_found(request,"Page not found")
+    return {
+        "mode":mode, "query":query, "category":category, "categories":categories,
+        "sort":sort, "results":results, "stories":results.items,
+        "prompt":prompt, "page_numbers":pagination_numbers(results),
+    }
+
+
+@pages.get("/", response_class=HTMLResponse, include_in_schema=False)
+def index(request: Request, q: str = Query(default="",max_length=200),
+          category: str = Query(default="All",max_length=50)):
+    if q.strip() or category != "All":
+        return RedirectResponse("/search?"+urlencode({"q":q.strip(),**({"category":category} if category != "All" else {})}),status_code=302)
+    context = catalog_context(request,mode="home",page_size=9)
+    context['articles'] = article_previews(request.state.database)
+    return templates.TemplateResponse(request=request,name="index.html",context=context)
+
+
+@pages.get("/biography", response_class=HTMLResponse, include_in_schema=False)
+def biography_index(request: Request, page: int = Query(default=1,ge=1,le=100000),
+                    sort: SortOrder = "name"):
+    context = catalog_context(request,mode="index",page=page,sort=sort)
+    if isinstance(context,HTMLResponse):
+        return context
+    return templates.TemplateResponse(request=request,name="catalog.html",context=context)
+
+
+@pages.get("/search", response_class=HTMLResponse, include_in_schema=False)
+def search(request: Request, q: str = Query(default="",max_length=200),
+           category: str = Query(default=""),
+           page: int = Query(default=1,ge=1,le=100000), sort: SortOrder = "name"):
+    context = catalog_context(request,mode="search",query=q.strip(),category=category or None,page=page,sort=sort)
+    if isinstance(context,HTMLResponse):
+        return context
+    return templates.TemplateResponse(request=request,name="catalog.html",context=context)
+
+
+@pages.get("/categories", response_class=HTMLResponse, include_in_schema=False)
+def category_index(request: Request):
+    return templates.TemplateResponse(request=request,name="categories.html",context={
+        "categories":request.state.database.category_counts(),
+    })
+
+
+@pages.get("/category/{slug}", response_class=HTMLResponse, include_in_schema=False)
+def category_page(request: Request, slug: str, page: int = Query(default=1,ge=1,le=100000),
+                  sort: SortOrder = "name"):
+    categories = request.state.database.category_counts()
+    selected = next((item for item in categories if item.slug == slug),None)
+    if selected is None:
+        return catalog_not_found(request,"Category not found")
+    context = catalog_context(request,mode="category",category=selected.name,page=page,sort=sort,categories=categories)
+    if isinstance(context,HTMLResponse):
+        return context
+    return templates.TemplateResponse(request=request,name="catalog.html",context=context)
+
+
+@pages.get("/biography/{slug}", response_class=HTMLResponse, include_in_schema=False)
+def biography(request: Request, slug: str) -> HTMLResponse:
+    return render_detail(request,"biography",slug)
+
+
+@pages.get("/api/biographies/{slug}", response_model=BiographyDocument, response_model_exclude_none=True)
+def biography_document(request: Request, response: Response, slug: str) -> dict:
+    document = request.state.database.get_by_slug(slug)
+    if document is None:
+        raise HTTPException(status_code=404, detail="Biography not found")
+    response.headers["ETag"] = document_etag(document)
+    return document
+
+
+@pages.get("/health")
+def health(request: Request) -> dict[str, str]:
+    try:
+        if not request.state.database.ping():
+            raise RuntimeError('Database ping failed')
+    except Exception:
+        raise HTTPException(503, 'Database is unavailable') from None
+    return {"status": "ok", "database": request.state.database.backend}
+
+
+
+@legacy_pages.get('/{legacy_path:path}', include_in_schema=False)
+def legacy_content_path(request: Request, legacy_path: str):
+    lookup = getattr(request.state.database, 'get_alias', None)
+    alias = lookup('/' + legacy_path) if lookup is not None else None
+    if alias is None:
+        raise HTTPException(404, 'Not found')
+    return RedirectResponse(request.url_for('content_detail', kind=alias['kind'], slug=alias['slug']), status_code=301)
+
+
+def create_app(*, tenants=None, site_runtimes=None, environ=None):
+    """Build an application with immutable site services, never switch globals."""
+    env = dict(os.environ if environ is None else environ)
+    if tenants is None:
+        value = env.get('PYTHONCONTENT_TENANTS', '').strip()
+        tenants = TenantRegistry.from_json(value) if value else TenantRegistry.from_json(
+            '[{"id":"default","name":"pythoncontent","domains":["localhost","127.0.0.1","::1","testserver"]}]')
+    legacy_runtime = None
+    if site_runtimes is None:
+        # Keep the explicitly selected legacy mock harness usable. Real sites
+        # always resolve their own startup-owned database/key-store binding.
+        if env.get('PYTHONCONTENT_DATABASE_BACKEND') == 'mock' and all(
+                tenant.database_env_prefix is None for tenant in tenants.tenants):
+            legacy_runtime = create_runtime(env)
+        else:
+            site_runtimes = SiteRuntimeRegistry.from_environment(tenants, env)
+
+    @asynccontextmanager
+    async def lifespan(application):
+        try:
+            yield
+        finally:
+            if site_runtimes is not None:
+                site_runtimes.close()
+            elif legacy_runtime.engine is not None:
+                legacy_runtime.engine.dispose()
+
+    application = FastAPI(title='pythoncontent', version='0.1.0', lifespan=lifespan)
+    application.state.tenants = tenants
+    application.state.site_runtimes = site_runtimes
+    application.state.owner_keys = (
+        None if legacy_runtime is not None and environ is None else MappingProxyType({
+            tenant.api_key_env: env.get(tenant.api_key_env, '').strip() for tenant in tenants.tenants
+        })
+    )
+    if site_runtimes is not None:
+        first = site_runtimes.get(tenants.tenants[0].id)
+        application.state.database = first.database
+        application.state.agent_keys = first.agent_keys
+    else:
+        application.state.database = legacy_runtime.repository
+        application.state.agent_keys = build_agent_key_store(legacy_runtime.repository)
+    application.state.asset_version = get_theme('editorial').version
+    application.state.page_cache = PageCache.from_environment()
+    application.state.image_storage = S3Images(S3Settings.from_environment())
+    application.add_middleware(PageCacheMiddleware)
+    application.add_middleware(TenantMiddleware)
+
+    @application.exception_handler(SQLAlchemyError)
+    async def database_unavailable(request, error):
+        return JSONResponse({'detail':'Site database is unavailable'}, status_code=503)
+
+    for router in (discovery_router, public_router, content_listing_router, editing_router, upload_router,
+                   content_api_router, agent_router, agent_public_router, media_router):
+        application.include_router(router)
+    application.mount('/static', StaticFiles(directory=Path(__file__).resolve().parent / 'static'), name='static')
+    application.include_router(pages)
+    application.include_router(content_pages_router)
+    application.include_router(legacy_pages)
+    return application
+
+
+app = create_app()

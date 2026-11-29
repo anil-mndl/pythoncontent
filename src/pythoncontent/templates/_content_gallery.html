@@ -1,0 +1,19 @@
+{% if story.images %}
+<section id="images" aria-label="Image gallery" class="scroll-mt-8 border-t border-ink/10 pt-9 pb-12">
+  <h2 class="mb-7 font-editorial text-3xl tracking-[-.7px]">A closer look</h2>
+  <div class="grid items-start gap-6 sm:grid-cols-2 lg:grid-cols-3">
+    {% for item in story.images %}
+    {% if item.image.kind == 's3' %}
+      {% set image_url = url_for('content_gallery_image', kind=story.kind, slug=story.slug, image_id=item.id) %}
+      {% set preview_url = image_url|string + '?variant=detail' %}
+    {% else %}
+      {% set image_url = item.image.src %}{% set preview_url = item.image.src %}
+    {% endif %}
+    <figure class="overflow-hidden rounded-2xl border border-ink/10 bg-white/50">
+      <a href="{{ image_url }}" aria-label="View full image: {{ item.image.alt }}" class="block focus-visible:outline-2 focus-visible:outline-forest"><img src="{{ preview_url }}" alt="{{ item.image.alt }}" loading="lazy" {% if item.get('width') and item.get('height') %}width="{{ item.width }}" height="{{ item.height }}"{% endif %} class="h-auto w-full"></a>
+      {% if item.get('caption') %}<figcaption class="p-5 text-sm leading-7 text-muted wrap-anywhere">{{ item.caption }}</figcaption>{% endif %}
+    </figure>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}

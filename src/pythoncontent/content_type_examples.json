@@ -1,0 +1,67 @@
+[
+  {
+    "schema_version": 1,
+    "kind": "article",
+    "slug": "reading-a-life",
+    "title": "A life, told in context",
+    "category": "Reading",
+    "summary": "The dates tell us when. A biography helps us understand why a life took the shape it did.",
+    "cover": {"kind": "monogram", "initials": "AL", "tone": "sage"},
+    "intro": "Every biography is a selection. The writer chooses a beginning, a point of view, and the moments that connect a person's decisions to the world around them.",
+    "sections": [
+      {
+        "id": "beyond-the-dates",
+        "title": "Beyond the dates",
+        "paragraphs": ["A timeline gives a story its outline. The setting gives it depth: the places a person lived, the people they learned from, and the opportunities available to them.", "Read for those connections. A small detail about a first job or a friendship can explain more than a list of achievements."]
+      },
+      {
+        "id": "questions-to-carry",
+        "title": "Questions to carry with you",
+        "paragraphs": ["What did this person know at the time? Which choices were open to them? Whose perspective is missing from the account?", "These questions make room for uncertainty. A good life story can be compelling while leaving space for other interpretations."]
+      },
+      {
+        "id": "keep-a-reading-record",
+        "title": "Keep a reading record",
+        "paragraphs": ["Write down a passage that surprised you, a question you would like to follow, and one connection to another life. Over time, those notes become a collection of your own."]
+      }
+    ],
+    "sources": [],
+    "seo": {"title": "A life, told in context · pythoncontent", "description": "An example article about reading biographies, with a dedicated article layout."},
+    "author": "The editorial team",
+    "published": "2026-10-10",
+    "reading_minutes": 3,
+    "related": [
+      {"kind": "product", "slug": "field-notebook", "title": "The Field Notebook", "category": "Reading tools", "summary": "A fictional notebook for the details worth keeping.", "cover": {"kind": "monogram", "initials": "FN", "tone": "sand"}},
+      {"kind": "biography", "slug": "stevie-wonder", "title": "Stevie Wonder", "category": "Music", "summary": "Explore a life in music through the biography template.", "cover": {"kind": "monogram", "initials": "SW", "tone": "rose"}}
+    ]
+  },
+  {
+    "schema_version": 1,
+    "kind": "product",
+    "slug": "field-notebook",
+    "title": "The Field Notebook",
+    "category": "Reading tools",
+    "summary": "A place for questions, quotations, and the connections between them. This fictional product demonstrates the product page layout.",
+    "cover": {"kind": "monogram", "initials": "FN", "tone": "sand"},
+    "intro": "Designed as an example for the collection, the Field Notebook keeps a simple reading ritual close at hand: notice, record, and return.",
+    "sections": [
+      {"id": "made-for-your-margin-notes", "title": "Made for your margin notes", "paragraphs": ["Use one page for a passage and the facing page for your response. Keep a list of names, places, and ideas you want to explore next.", "This is sample content. The notebook, specifications, availability, and price are illustrative; it is not offered for sale."]}
+    ],
+    "sources": [],
+    "seo": {"title": "The Field Notebook · pythoncontent", "description": "A fictional product showing specifications, features, and pricing in a dedicated product layout."},
+    "brand": "The Collection",
+    "model": "Field / 01",
+    "specifications": [
+      {"label": "Format", "value": "A5 · 148 × 210 mm"},
+      {"label": "Pages", "value": "160 dotted pages"},
+      {"label": "Paper", "value": "100 gsm, warm ivory"},
+      {"label": "Cover", "value": "Softcover, sand"}
+    ],
+    "features": ["A quiet dot grid for writing and sketching", "Numbered pages and a contents spread", "A ribbon marker to find your place"],
+    "price": {"amount": "18.00", "currency": "USD"},
+    "availability": "in_stock",
+    "related": [
+      {"kind": "article", "slug": "reading-a-life", "title": "A life, told in context", "category": "Reading", "summary": "A few questions to bring to your next biography.", "cover": {"kind": "monogram", "initials": "AL", "tone": "sage"}}
+    ]
+  }
+]

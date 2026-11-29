@@ -1,0 +1,296 @@
+# pythoncontent
+
+Standalone FastAPI project at `/Users/elixir/Developer/pythoncontent`. Python
+code lives in `src/pythoncontent/`. The homepage, catalog, search, category, and biography detail pages use Jinja2
+templates and locally compiled Tailwind CSS. Content detail pages select a
+biography, article, or product template using the content's `kind`.
+
+## Per-domain databases, themes, and agent API
+
+One application now hosts two independently configured sites: Biog uses its
+existing DigitalOcean PostgreSQL database and editorial theme; People uses a
+separate local PostgreSQL database/login and modern theme. The schemas and content
+contracts are identical. Biog reads 1,674 published biographies and two policy articles; People has
+nine public samples in the same relational structure. See [multisite setup](docs/pythoncontent/multitenancy.md),
+[DigitalOcean runtime and migration](docs/pythoncontent/digitalocean.md) and
+[agent key management and content API](docs/pythoncontent/agent-api.md).
+`/health` reports `postgres` and checks the actual connection. No admin UI is used.
+
+## Setup
+
+From the project folder:
+
+```sh
+cd /Users/elixir/Developer/pythoncontent
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.lock.txt
+python -m pip install --no-deps -e .
+```
+
+## Run
+
+```sh
+cd /Users/elixir/Developer/pythoncontent
+.venv/bin/python -m uvicorn pythoncontent.main:app --host 127.0.0.1 --port 8001
+```
+
+Launch from this folder so `.env.pythoncontent` is loaded. Add `--reload` for
+local development when automatic restarts are useful.
+
+- Biog / editorial: http://biog.localhost:8001/ (also http://127.0.0.1:8001/)
+- People / modern: http://people.localhost:8001/
+- Biography index: http://127.0.0.1:8001/biography
+- Search: http://127.0.0.1:8001/search?q=physics
+- Category directory: http://127.0.0.1:8001/categories
+- Example category: http://127.0.0.1:8001/category/music
+- Topics: http://127.0.0.1:8001/tags
+- Example topic: http://127.0.0.1:8001/tag/performance
+- Linked facts: http://127.0.0.1:8001/bio/occupations/entrepreneur
+- Videos: http://127.0.0.1:8001/biography/elon-musk/video
+- Timeline: http://127.0.0.1:8001/biography/elon-musk/timeline
+- Images: http://127.0.0.1:8001/biography/elon-musk/images
+- About and contact: http://127.0.0.1:8001/about and http://127.0.0.1:8001/contact
+- Example biography: http://127.0.0.1:8001/biography/stevie-wonder
+- Migrated policy article: http://127.0.0.1:8001/article/privacy-policy
+- Article/product mock examples are available when using explicit mock mode.
+- API documentation: http://127.0.0.1:8001/docs
+- Health check: http://127.0.0.1:8001/health
+
+The configured health response is `{"status":"ok","database":"postgres"}`. Port 8001 allows
+the Python API and the Laravel server on port 8000 to run together.
+
+## Content storage
+
+Biog uses the original relational `content` table in DigitalOcean `biog-dev`,
+with related `version`, `attribute`, `attributekey`, `image`, `tag` and
+`content_tag` tables. The table contains 1,690 biographies, of which 1,674 are
+published, plus lookup/media records and two public policy articles.
+
+The former `biog_legacy__` prefix was removed by renaming existing tables,
+sequences and constraints in place. IDs, data, indexes and relationships were
+preserved; no additional data copy was made. Both sites now use original,
+unprefixed table names. Leave `BIOG_DB_TABLE_PREFIX=` and
+`PEOPLE_DB_TABLE_PREFIX=` empty.
+
+`LegacyPostgresDatabase` builds the shared theme/API representation in memory
+from the newest approved versions and public facts/media. Agent edits update the
+original relational rows atomically, with row locking and If-Match checks.
+Presentation fields without a native column use individual private attributes
+in the existing EAV structure. There is no whole-page documents storage and no
+admin interface. Agent credentials remain in the separate agent_api_keys table.
+
+The existing `content_items` table still has its four unrelated records; it is
+preserved and inactive. The earlier documents/content_aliases tables are also
+unused. Python does not fall back to these tables or sample data on an outage.
+
+Each domain has its own database, credentials, public theme and keys. Biog serves
+1,676 public records (1,674 biographies plus two policy articles). People retains
+its own nine public samples in the same relational structure. Explicit schema
+initialization creates only missing original public-content tables and keys;
+requests never create tables or import data.
+
+## Content editing API
+
+The app loads `.env.pythoncontent` from the launch directory. Exported variables
+take precedence; the Laravel `.env` is never loaded. A generated local key has been
+placed in the ignored `.env.pythoncontent` file. For a fresh checkout, copy
+`.env.pythoncontent.example` to `.env.pythoncontent` and set `PYTHONCONTENT_API_KEY`
+to a private random value. Restart the server after changing the file.
+
+Authenticate management and editing requests with `X-API-Key` or `Authorization: Bearer`.
+Owner-issued agent keys have explicit read/create/update/delete scopes, expiration,
+rotation and revocation. See [agent instructions and key management](docs/pythoncontent/agent-api.md).
+`/docs` provides an **Authorize** button and typed schemas for every endpoint.
+An unconfigured server returns 503 for protected endpoints; missing or invalid
+client keys return 401. Public biography reads and frontend pages need no key.
+For additional tenants, authentication uses that tenant's own API-key environment
+variable, with no fallback to the default key.
+
+The API supports creating biographies, replacing complete documents, patching
+profile fields, and editing facts, sections, sources, related cards, tags, videos,
+timeline entries, and image references. Each update validates the resulting complete document and
+returns it with its current `ETag`. Existing-document writes require the latest
+quoted ETag in `If-Match`: omitted headers return 428 and stale versions return
+412. The mock repository compares and writes under a lock; the PostgreSQL
+repository compares and writes within a transaction using a row lock.
+
+See [the endpoint reference and curl examples](docs/pythoncontent/editing-api.md).
+Changes appear immediately on the public pages and persist in PostgreSQL across
+restarts. Only explicit mock mode resets edits on process restart.
+
+## S3 image storage
+
+Covers, related snapshots, and photo galleries can reference S3 object keys in the
+same content API representation; durable references live in the original image and attribute tables. Configure the shared bucket and credentials in
+`.env.pythoncontent`; Laravel's AWS environment aliases are supported. Authenticated
+raw-image uploads create a normalized original plus card/detail WebP variants,
+append the gallery entry, optionally set the cover, and clear the tenant page cache.
+New objects use tenant-specific namespaces. Default-tenant profiles may reuse
+Laravel's flat keys. Stable media routes redirect to public regional S3 URLs or
+an optional public bucket/CDN URL. Image delivery needs no AWS credentials and
+performs no URL signing; uploads still use authenticated AWS requests.
+
+See [S3 configuration, JSON examples, and upload instructions](docs/pythoncontent/s3-images.md).
+Migrated records retain their public legacy S3 URLs. Some URLs return 403 and
+display accessible monogram fallbacks. Upload credentials are not configured
+locally; fake-client tests do not write to AWS.
+With mocked content storage, uploaded objects would survive a restart while their
+content references disappear; connect durable PostgreSQL before real editorial uploads.
+
+## Multiple domains, separate databases and themes
+
+`PYTHONCONTENT_TENANTS` maps exact domains to a stable site ID, namespaced database
+credentials, owner key, and allowlisted theme. Biog uses the existing DigitalOcean
+`biog-dev` database and editorial theme. People uses a separate local `people-dev`
+database, dedicated password-authenticated login, and modern theme. The second
+site has nine public sample records for preview. Application relational schemas and
+page contexts are identical; no schema change is needed to switch themes.
+
+Repositories, agent-key stores, connection pools and template environments are
+isolated per site. Invalid configuration fails before serving; an unavailable
+database returns a sanitized 503 without routing to another site's content.
+Caching includes the selected theme/version and invalidates only the edited site.
+Use one worker/replica with the current process-local cache.
+
+See [configuration, imports, themes, proxy and deployment instructions](docs/pythoncontent/multitenancy.md).
+The supplied DigitalOcean role cannot provision another database/login; replacing
+People's local credentials with managed database credentials moves that site
+without changing its code or content contract.
+
+## In-memory page cache
+
+Public HTML pages are rendered once and stored as complete response bytes and
+headers in process memory. Matching requests return that response without running
+the page handler or querying its content. Cache keys include tenant, scheme, exact
+domain/port, theme/version, path, and the complete query string, so aliases and search/pagination
+URLs have their own entries. Host validation always runs before cache lookup.
+
+The default cache lasts 300 seconds and retains up to 512 entries within a 64 MiB
+budget for URL/body/header bytes; each response may be up to 2 MiB. Expired pages
+are rebuilt, and the least recently used pages are evicted when limits are reached.
+Successful content API creates and edits clear every cached page for that tenant,
+including catalogs, discovery/media pages, aliases, and filtered URLs. Other tenants
+remain cached. Generation checks prevent an older in-flight render from being
+stored after an edit. Failed writes leave valid cache entries intact. Changes
+made directly through Laravel or SQL appear when the HTML cache expires (up to
+300 seconds by default), or immediately when the request bypasses the cache.
+
+Responses indicate `X-Page-Cache: MISS` when built and `HIT` when served from memory.
+Only successful anonymous public HTML GET responses are cached. API/health/docs,
+static assets, errors, redirects, non-GET requests, credentials/cookies, explicit
+cache-bypass requests, and responses with Set-Cookie, Vary, or private/no-store/
+no-cache directives are excluded. A public page bypass reports `BYPASS`.
+
+Configure these values in `.env.pythoncontent` and restart:
+
+```dotenv
+PYTHONCONTENT_PAGE_CACHE_TTL_SECONDS=300
+PYTHONCONTENT_PAGE_CACHE_MAX_ENTRIES=512
+PYTHONCONTENT_PAGE_CACHE_MAX_BYTES=67108864
+PYTHONCONTENT_PAGE_CACHE_MAX_PAGE_BYTES=2097152
+```
+
+TTL may be zero to disable caching. Budgets must be positive integers; invalid
+configuration fails at startup. The cache clears on restart/development reload and
+is independent in each worker. Immediate invalidation through the editing API is
+local to its process, so use a single worker for this in-memory setup. Concurrent
+initial misses can each build a page; later requests reuse the completed entry.
+If application code changes content directly through a repository, call
+`app.state.page_cache.invalidate_tenant(tenant_id)` after a successful write or
+wait for expiry. To clear all entries programmatically, use
+`app.state.page_cache.clear()`.
+
+## Catalog and biography pages
+
+`/biography` lists six biographies per page with alphabetical sorting. The homepage
+previews up to nine records and links to the full index. `/categories` derives its
+directory and counts from the stored content; `/category/{slug}` shows that field's
+biographies. Familiar category names use short URLs such as `/category/music`.
+Unusual punctuation, casing, or Unicode labels include their encoded identity to
+keep URLs unique without a separate category table.
+
+Search accepts `q`, an optional exact `category` label, `sort=name` or `name_desc`,
+and a positive `page` number. Category and index pages accept `sort` and `page`.
+All whitespace-separated search words must occur in the biography's own name,
+category, subtitle, summary, role, introduction, facts, or section text, ignoring
+case. Related-card snapshots are excluded. Search punctuation is literal, including
+SQL wildcard characters. A blank unfiltered search shows an introductory prompt.
+Filters and pagination preserve the current query and sort; changing a filter or
+sort starts at page one. Unknown categories and pages past the last result return
+an HTML 404. Existing homepage query links redirect to `/search`.
+
+The repository builds catalog cards from published content and approved versions. Category counts are independent of the active search.
+
+`/tags` lists topics and counts, while `/tag/{slug}` lists matching biographies.
+Linked quick facts open `/bio/{key}/{value}` collections. These new discovery flows
+use the selected relational repository (or the isolated mock collection in mock mode). Both reuse the existing card layout, sorting, and
+pagination. Fact value URLs retain their exact display identity to avoid collisions.
+
+Each profile has Biography, Images, Videos, and Timeline navigation. The media pages read
+the selected document, display empty states when needed, and link back to its story.
+`/video/{youtube_id}` opens an on-site watch page; the YouTube iframe loads only after
+the reader presses Play, with a direct YouTube fallback. The example video is
+[Elon Musk's TED2017 conversation](https://www.ted.com/talks/elon_musk_the_future_we_re_building_and_boring).
+No external video or social SDK loads on ordinary biography pages.
+
+The footer links About, Contact, Terms of Use, and Privacy Policy. Policy pages at
+`/static/terms-of-use` and `/static/privacy-policy` are labeled previews awaiting
+final publisher copy. The contact form validates fields and opens a local message
+preview; it does not send or persist messages. Correction links prefill its `subject`
+query parameter. `/category` and `/search/results` redirect to the current public
+pages, preserving search query parameters. No admin or account pages were added.
+
+Homepage cards open `/biography/{slug}`. Each profile shows its introduction, quick
+facts, numbered sections, source links, stored reading time, and embedded related
+profiles. Unknown slugs return an HTML 404 with a link back to the collection.
+Header, footer, and profile cards are shared Jinja templates.
+
+Facts contain either one `value` or a list of `values` for attributes such as education
+and occupations. Jinja escapes all displayed text; paragraphs are not treated as HTML.
+The short sample biographies cite public sources.
+
+## Styling
+
+The compiled stylesheet is included in `src/pythoncontent/static/site.css`, so
+running the app does not require Node.js or an external CSS CDN. To change styles,
+install the frontend build dependencies and compile Tailwind:
+
+```sh
+npm ci --prefix frontend
+npm run build --prefix frontend
+```
+
+For live CSS compilation, use `npm run watch --prefix frontend` in another terminal.
+Edit `frontend/styles.css` for the theme and
+`src/pythoncontent/templates/` for the page views. The frontend dependency
+overrides keep the watcher on its compatible 2.6 release, which replaces the
+older glob dependency chain.
+
+## Checks
+
+```sh
+python -m pip install -e '.[dev]'
+python -m pytest tests/python -q
+```
+
+The checks cover homepage rendering, local CSS, combined filtering, pagination,
+category counts and unique URLs, query/sort preservation, empty states, safe search
+output, biography navigation and rendering for all seven profiles, related profiles,
+HTML 404s, safe document text, and the mock health endpoint. Storage checks validate the payload contract, relational reads and writes,
+transactional imports, explicit schema initialization, and table-prefix isolation.
+Public frontend checks also cover topics, exact fact-value collections, media views,
+safe video IDs, preview policies, asset routing, escaped contact subject prefill,
+and local-only contact form semantics.
+Editing checks cover key authentication, whole-document and collection/item edits,
+immutable identity, validation without partial writes, ETags, concurrent mock writes,
+and conditional PostgreSQL writes using isolated sessions and compiled statements.
+Multitenancy checks cover host validation, aliases, independent API keys, tenant
+isolation across public pages and editing, duplicate slugs in different tenants,
+shared mock views/locking, and separate PostgreSQL database selection.
+Cache checks cover exact response reuse without repository queries, domain/query
+separation, successful-write invalidation, failed-write retention, expiry, memory
+limits/eviction, streaming capture, cache bypass, and stale-render prevention.
+
+References: [FastAPI](https://fastapi.tiangolo.com/tutorial/first-steps/) and
+[SQLAlchemy](https://docs.sqlalchemy.org/en/20/).

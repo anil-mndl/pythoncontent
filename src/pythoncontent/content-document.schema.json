@@ -1,0 +1,1216 @@
+{
+  "$defs": {
+    "AffiliateLink": {
+      "additionalProperties": false,
+      "properties": {
+        "url": {
+          "format": "uri",
+          "maxLength": 2083,
+          "minLength": 1,
+          "title": "Url",
+          "type": "string"
+        },
+        "cta_label": {
+          "minLength": 1,
+          "title": "Cta Label",
+          "type": "string"
+        },
+        "asin": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Asin"
+        }
+      },
+      "required": [
+        "url",
+        "cta_label"
+      ],
+      "title": "AffiliateLink",
+      "type": "object"
+    },
+    "ArticleDocument": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "article",
+          "title": "Kind",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "slug": {
+          "maxLength": 200,
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Slug",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "category": {
+          "minLength": 1,
+          "title": "Category",
+          "type": "string"
+        },
+        "summary": {
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        },
+        "cover": {
+          "discriminator": {
+            "mapping": {
+              "image": "#/$defs/ImageCover",
+              "monogram": "#/$defs/MonogramCover",
+              "s3": "#/$defs/S3Image"
+            },
+            "propertyName": "kind"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/MonogramCover"
+            },
+            {
+              "$ref": "#/$defs/ImageCover"
+            },
+            {
+              "$ref": "#/$defs/S3Image"
+            }
+          ],
+          "title": "Cover"
+        },
+        "intro": {
+          "minLength": 1,
+          "title": "Intro",
+          "type": "string"
+        },
+        "sections": {
+          "items": {
+            "$ref": "#/$defs/Section"
+          },
+          "minItems": 1,
+          "title": "Sections",
+          "type": "array"
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/Source"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "seo": {
+          "$ref": "#/$defs/SEO"
+        },
+        "updated": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Updated"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "tags": {
+          "items": {
+            "$ref": "#/$defs/Tag"
+          },
+          "title": "Tags",
+          "type": "array"
+        },
+        "images": {
+          "items": {
+            "$ref": "#/$defs/GalleryImage"
+          },
+          "title": "Images",
+          "type": "array"
+        },
+        "related": {
+          "items": {
+            "$ref": "#/$defs/ContentCard"
+          },
+          "title": "Related",
+          "type": "array"
+        },
+        "author": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Author"
+        },
+        "published": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Published"
+        },
+        "reading_minutes": {
+          "minimum": 1,
+          "title": "Reading Minutes",
+          "type": "integer"
+        },
+        "video": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Video"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "affiliate": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AffiliateLink"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "kind",
+        "schema_version",
+        "slug",
+        "title",
+        "category",
+        "summary",
+        "cover",
+        "intro",
+        "sections",
+        "sources",
+        "seo",
+        "reading_minutes"
+      ],
+      "title": "ArticleDocument",
+      "type": "object"
+    },
+    "BiographyCard": {
+      "additionalProperties": false,
+      "properties": {
+        "slug": {
+          "maxLength": 200,
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Slug",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "category": {
+          "minLength": 1,
+          "title": "Category",
+          "type": "string"
+        },
+        "subtitle": {
+          "minLength": 1,
+          "title": "Subtitle",
+          "type": "string"
+        },
+        "summary": {
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        },
+        "cover": {
+          "discriminator": {
+            "mapping": {
+              "image": "#/$defs/ImageCover",
+              "monogram": "#/$defs/MonogramCover",
+              "s3": "#/$defs/S3Image"
+            },
+            "propertyName": "kind"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/MonogramCover"
+            },
+            {
+              "$ref": "#/$defs/ImageCover"
+            },
+            {
+              "$ref": "#/$defs/S3Image"
+            }
+          ],
+          "title": "Cover"
+        }
+      },
+      "required": [
+        "slug",
+        "name",
+        "category",
+        "subtitle",
+        "summary",
+        "cover"
+      ],
+      "title": "BiographyCard",
+      "type": "object"
+    },
+    "BiographyDocument": {
+      "additionalProperties": false,
+      "properties": {
+        "slug": {
+          "maxLength": 200,
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Slug",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "category": {
+          "minLength": 1,
+          "title": "Category",
+          "type": "string"
+        },
+        "subtitle": {
+          "minLength": 1,
+          "title": "Subtitle",
+          "type": "string"
+        },
+        "summary": {
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        },
+        "cover": {
+          "discriminator": {
+            "mapping": {
+              "image": "#/$defs/ImageCover",
+              "monogram": "#/$defs/MonogramCover",
+              "s3": "#/$defs/S3Image"
+            },
+            "propertyName": "kind"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/MonogramCover"
+            },
+            {
+              "$ref": "#/$defs/ImageCover"
+            },
+            {
+              "$ref": "#/$defs/S3Image"
+            }
+          ],
+          "title": "Cover"
+        },
+        "schema_version": {
+          "const": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "kind": {
+          "const": "biography",
+          "title": "Kind",
+          "type": "string"
+        },
+        "role": {
+          "minLength": 1,
+          "title": "Role",
+          "type": "string"
+        },
+        "intro": {
+          "minLength": 1,
+          "title": "Intro",
+          "type": "string"
+        },
+        "facts": {
+          "items": {
+            "$ref": "#/$defs/Fact"
+          },
+          "title": "Facts",
+          "type": "array"
+        },
+        "sections": {
+          "items": {
+            "$ref": "#/$defs/Section"
+          },
+          "minItems": 1,
+          "title": "Sections",
+          "type": "array"
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/Source"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "updated": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Updated"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "seo": {
+          "$ref": "#/$defs/SEO"
+        },
+        "reading_minutes": {
+          "minimum": 1,
+          "title": "Reading Minutes",
+          "type": "integer"
+        },
+        "related": {
+          "items": {
+            "$ref": "#/$defs/BiographyCard"
+          },
+          "title": "Related",
+          "type": "array"
+        },
+        "tags": {
+          "items": {
+            "$ref": "#/$defs/Tag"
+          },
+          "title": "Tags",
+          "type": "array"
+        },
+        "videos": {
+          "items": {
+            "$ref": "#/$defs/Video"
+          },
+          "title": "Videos",
+          "type": "array"
+        },
+        "timeline": {
+          "items": {
+            "$ref": "#/$defs/TimelineEntry"
+          },
+          "title": "Timeline",
+          "type": "array"
+        },
+        "images": {
+          "items": {
+            "$ref": "#/$defs/GalleryImage"
+          },
+          "title": "Images",
+          "type": "array"
+        }
+      },
+      "required": [
+        "slug",
+        "name",
+        "category",
+        "subtitle",
+        "summary",
+        "cover",
+        "schema_version",
+        "kind",
+        "role",
+        "intro",
+        "facts",
+        "sections",
+        "sources",
+        "seo",
+        "reading_minutes",
+        "related"
+      ],
+      "title": "BiographyDocument",
+      "type": "object"
+    },
+    "ContentCard": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "biography",
+            "article",
+            "product"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "slug": {
+          "maxLength": 200,
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Slug",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "category": {
+          "minLength": 1,
+          "title": "Category",
+          "type": "string"
+        },
+        "summary": {
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        },
+        "cover": {
+          "discriminator": {
+            "mapping": {
+              "image": "#/$defs/ImageCover",
+              "monogram": "#/$defs/MonogramCover",
+              "s3": "#/$defs/S3Image"
+            },
+            "propertyName": "kind"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/MonogramCover"
+            },
+            {
+              "$ref": "#/$defs/ImageCover"
+            },
+            {
+              "$ref": "#/$defs/S3Image"
+            }
+          ],
+          "title": "Cover"
+        }
+      },
+      "required": [
+        "kind",
+        "slug",
+        "title",
+        "category",
+        "summary",
+        "cover"
+      ],
+      "title": "ContentCard",
+      "type": "object"
+    },
+    "Fact": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "key": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Key"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        },
+        "values": {
+          "anyOf": [
+            {
+              "items": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Values"
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "title": "Fact",
+      "type": "object"
+    },
+    "GalleryImage": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 200,
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "image": {
+          "discriminator": {
+            "mapping": {
+              "image": "#/$defs/ImageCover",
+              "s3": "#/$defs/S3Image"
+            },
+            "propertyName": "kind"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/ImageCover"
+            },
+            {
+              "$ref": "#/$defs/S3Image"
+            }
+          ],
+          "title": "Image"
+        },
+        "caption": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Caption"
+        },
+        "width": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Width"
+        },
+        "height": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Height"
+        }
+      },
+      "required": [
+        "id",
+        "image"
+      ],
+      "title": "GalleryImage",
+      "type": "object"
+    },
+    "ImageCover": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "image",
+          "title": "Kind",
+          "type": "string"
+        },
+        "src": {
+          "minLength": 1,
+          "title": "Src",
+          "type": "string"
+        },
+        "alt": {
+          "minLength": 1,
+          "title": "Alt",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "src",
+        "alt"
+      ],
+      "title": "ImageCover",
+      "type": "object"
+    },
+    "ImageVariants": {
+      "additionalProperties": false,
+      "properties": {
+        "card": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Card"
+        },
+        "detail": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Detail"
+        }
+      },
+      "title": "ImageVariants",
+      "type": "object"
+    },
+    "MonogramCover": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "monogram",
+          "title": "Kind",
+          "type": "string"
+        },
+        "initials": {
+          "maxLength": 4,
+          "minLength": 1,
+          "title": "Initials",
+          "type": "string"
+        },
+        "tone": {
+          "enum": [
+            "sage",
+            "rose",
+            "sand",
+            "blue",
+            "lilac",
+            "peach"
+          ],
+          "title": "Tone",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "initials",
+        "tone"
+      ],
+      "title": "MonogramCover",
+      "type": "object"
+    },
+    "ProductDocument": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "product",
+          "title": "Kind",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "slug": {
+          "maxLength": 200,
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Slug",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "category": {
+          "minLength": 1,
+          "title": "Category",
+          "type": "string"
+        },
+        "summary": {
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        },
+        "cover": {
+          "discriminator": {
+            "mapping": {
+              "image": "#/$defs/ImageCover",
+              "monogram": "#/$defs/MonogramCover",
+              "s3": "#/$defs/S3Image"
+            },
+            "propertyName": "kind"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/MonogramCover"
+            },
+            {
+              "$ref": "#/$defs/ImageCover"
+            },
+            {
+              "$ref": "#/$defs/S3Image"
+            }
+          ],
+          "title": "Cover"
+        },
+        "intro": {
+          "minLength": 1,
+          "title": "Intro",
+          "type": "string"
+        },
+        "sections": {
+          "items": {
+            "$ref": "#/$defs/Section"
+          },
+          "minItems": 1,
+          "title": "Sections",
+          "type": "array"
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/Source"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "seo": {
+          "$ref": "#/$defs/SEO"
+        },
+        "updated": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Updated"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "tags": {
+          "items": {
+            "$ref": "#/$defs/Tag"
+          },
+          "title": "Tags",
+          "type": "array"
+        },
+        "images": {
+          "items": {
+            "$ref": "#/$defs/GalleryImage"
+          },
+          "title": "Images",
+          "type": "array"
+        },
+        "related": {
+          "items": {
+            "$ref": "#/$defs/ContentCard"
+          },
+          "title": "Related",
+          "type": "array"
+        },
+        "brand": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Brand"
+        },
+        "model": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model"
+        },
+        "specifications": {
+          "items": {
+            "$ref": "#/$defs/Fact"
+          },
+          "title": "Specifications",
+          "type": "array"
+        },
+        "features": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Features",
+          "type": "array"
+        },
+        "price": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProductPrice"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "availability": {
+          "anyOf": [
+            {
+              "enum": [
+                "in_stock",
+                "out_of_stock",
+                "preorder"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Availability"
+        },
+        "purchase_url": {
+          "anyOf": [
+            {
+              "format": "uri",
+              "maxLength": 2083,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Purchase Url"
+        }
+      },
+      "required": [
+        "kind",
+        "schema_version",
+        "slug",
+        "title",
+        "category",
+        "summary",
+        "cover",
+        "intro",
+        "sections",
+        "sources",
+        "seo"
+      ],
+      "title": "ProductDocument",
+      "type": "object"
+    },
+    "ProductPrice": {
+      "additionalProperties": false,
+      "properties": {
+        "amount": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Amount"
+        },
+        "currency": {
+          "pattern": "^[A-Z]{3}$",
+          "title": "Currency",
+          "type": "string"
+        }
+      },
+      "required": [
+        "amount",
+        "currency"
+      ],
+      "title": "ProductPrice",
+      "type": "object"
+    },
+    "S3Image": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "s3",
+          "title": "Kind",
+          "type": "string"
+        },
+        "key": {
+          "title": "Key",
+          "type": "string"
+        },
+        "alt": {
+          "minLength": 1,
+          "title": "Alt",
+          "type": "string"
+        },
+        "variants": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ImageVariants"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "kind",
+        "key",
+        "alt"
+      ],
+      "title": "S3Image",
+      "type": "object"
+    },
+    "SEO": {
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "description"
+      ],
+      "title": "SEO",
+      "type": "object"
+    },
+    "Section": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 200,
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "paragraphs": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Paragraphs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "paragraphs"
+      ],
+      "title": "Section",
+      "type": "object"
+    },
+    "Source": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "url": {
+          "format": "uri",
+          "maxLength": 2083,
+          "minLength": 1,
+          "title": "Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "url"
+      ],
+      "title": "Source",
+      "type": "object"
+    },
+    "Tag": {
+      "additionalProperties": false,
+      "properties": {
+        "slug": {
+          "maxLength": 200,
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Slug",
+          "type": "string"
+        },
+        "label": {
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        }
+      },
+      "required": [
+        "slug",
+        "label"
+      ],
+      "title": "Tag",
+      "type": "object"
+    },
+    "TimelineEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "year": {
+          "maximum": 9999,
+          "minimum": 1,
+          "title": "Year",
+          "type": "integer"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        }
+      },
+      "required": [
+        "year",
+        "title",
+        "description"
+      ],
+      "title": "TimelineEntry",
+      "type": "object"
+    },
+    "Updated": {
+      "additionalProperties": false,
+      "properties": {
+        "date": {
+          "format": "date",
+          "title": "Date",
+          "type": "string"
+        },
+        "label": {
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        }
+      },
+      "required": [
+        "date",
+        "label"
+      ],
+      "title": "Updated",
+      "type": "object"
+    },
+    "Video": {
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "youtube_id": {
+          "pattern": "^[A-Za-z0-9_-]{11}$",
+          "title": "Youtube Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "description",
+        "youtube_id"
+      ],
+      "title": "Video",
+      "type": "object"
+    }
+  },
+  "discriminator": {
+    "mapping": {
+      "article": "#/$defs/ArticleDocument",
+      "biography": "#/$defs/BiographyDocument",
+      "product": "#/$defs/ProductDocument"
+    },
+    "propertyName": "kind"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/BiographyDocument"
+    },
+    {
+      "$ref": "#/$defs/ArticleDocument"
+    },
+    {
+      "$ref": "#/$defs/ProductDocument"
+    }
+  ]
+}

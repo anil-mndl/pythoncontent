@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Biography not found · {{ request.state.tenant.name }}{% endblock %}
+{% block description %}Find your next story in the {{ request.state.tenant.name }} biography collection.{% endblock %}
+{% block content %}
+      <section class="mx-auto max-w-xl py-24 text-center">
+        <p class="text-xs font-semibold tracking-[2px] text-forest">404 · A MISSING CHAPTER</p>
+        <h1 class="mt-5 font-editorial text-5xl tracking-[-1px]">Biography not found</h1>
+        <p class="mt-5 text-base leading-7 text-muted">We couldn’t find that profile. There are more lives to discover in the collection.</p>
+        <a href="{{ url_for('biography_index') }}" class="mt-8 inline-block rounded-lg bg-forest px-6 py-3 text-sm font-medium text-white hover:bg-ink">Explore all biographies →</a>
+      </section>
+{% endblock %}

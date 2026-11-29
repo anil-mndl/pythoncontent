@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block content %}
+      <section class="grid items-center gap-12 py-12 md:grid-cols-[1.2fr_1fr] md:gap-10 md:py-18 lg:gap-20" aria-labelledby="hero-heading">
+        <div>
+          <div class="mb-5 flex items-center gap-2.5 text-[10px] font-semibold tracking-[2.2px] text-forest"><span class="size-1.5 rounded-full bg-forest"></span> PEOPLE. PERSPECTIVES. POSSIBILITIES.</div>
+          <h1 id="hero-heading" class="font-editorial text-[clamp(3.5rem,6.7vw,5.8rem)] leading-[1.02] tracking-[-3px]">Every life has<br>a <span class="text-forest italic">story.</span></h1>
+          <p class="mt-6 max-w-md text-base leading-7 text-muted">Meet the people who see things differently.<br class="hidden lg:block"> Explore their journeys. Find a little inspiration<br class="hidden lg:block"> for your own.</p>
+          {% include '_search_form.html' %}
+          <p class="mt-3 text-xs text-muted">A place for curious minds. A new perspective in every story.</p>
+        </div>
+
+        <div class="relative mx-auto w-full max-w-[430px] pt-3 pb-5" aria-label="Editorial illustration: a collection of lives">
+          <div class="absolute top-0 right-5 bottom-3 left-6 rotate-[4deg] rounded-2xl border border-forest/15 bg-[#edf0e6]"></div>
+          <div class="relative min-h-[360px] overflow-hidden rounded-2xl bg-[#dfe5d5] px-8 pt-7 pb-6 sm:min-h-[395px]">
+            <div class="relative z-10 flex justify-between text-[9px] font-medium tracking-[2px] text-forest"><span>THE HUMAN COLLECTION</span><span>VOL. 01</span></div>
+            <svg class="absolute top-15 -right-16 w-[390px] text-forest/25" viewBox="0 0 400 350" fill="none" aria-hidden="true"><circle cx="210" cy="160" r="140" stroke="currentColor"/><circle cx="210" cy="160" r="119" stroke="currentColor"/><circle cx="210" cy="160" r="98" stroke="currentColor"/><circle cx="210" cy="160" r="77" stroke="currentColor"/><path d="M70 160h280M210 20v280" stroke="currentColor"/><path d="M113 63l194 194M113 257 307 63" stroke="currentColor"/><circle cx="210" cy="160" r="37" fill="#275b45" fill-opacity=".08"/></svg>
+            <div class="relative z-10 mt-16">
+              <p class="font-editorial text-[57px] leading-[.98] tracking-[-2px] text-[#31543f]">A world<br>of <em>one-of-<br>a-kinds.</em></p>
+            </div>
+            <div class="relative z-10 mt-7 flex items-center gap-3 border-t border-forest/20 pt-5">
+              <span class="font-editorial text-3xl text-forest">✳</span>
+              <p class="text-[11px] leading-5 text-forest">Different paths. Shared humanity.<br>Something to discover in everyone.</p>
+            </div>
+          </div>
+          <span class="absolute right-[-8px] bottom-[-2px] flex size-23 -rotate-12 items-center justify-center rounded-full border-[5px] border-paper bg-forest text-center text-[9px] leading-4 font-semibold tracking-[1px] text-white sm:right-[-16px]">STAY<br>CURIOUS ↗</span>
+        </div>
+      </section>
+
+      <section id="library" class="scroll-mt-6 border-t border-ink/10 pt-9 pb-16" aria-labelledby="library-heading">
+        {% include '_catalog_results.html' %}
+      </section>
+
+      <section id="about" class="mb-12 grid scroll-mt-8 gap-5 rounded-2xl border border-forest/10 bg-[#edf0e6] px-7 py-9 md:grid-cols-[1fr_1.2fr] md:items-center md:gap-16 md:px-10">
+        <div><p class="mb-3 text-[9px] font-semibold tracking-[2px] text-forest">A LITTLE ABOUT US</p><h2 class="font-editorial text-3xl tracking-[-.6px]">People are endlessly interesting.</h2></div>
+        <p class="text-sm leading-7 text-muted">{{ request.state.tenant.name }} is a place to discover the lives behind the names. Big ideas, unexpected journeys, and everyday moments that make a life extraordinary. Follow your curiosity. See where it takes you.</p>
+      </section>
+      {% include '_article_previews.html' %}
+{% endblock %}

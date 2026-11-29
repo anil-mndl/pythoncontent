@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · {{ request.state.tenant.name }}{% endblock %}
+{% block content %}
+      <section class="mx-auto max-w-xl py-24 text-center"><p class="text-xs font-semibold tracking-[2px] text-forest">404 · A MISSING CHAPTER</p><h1 class="mt-5 font-editorial text-5xl tracking-[-1px]">{{ title }}</h1><p class="mt-5 text-sm leading-7 text-muted">That part of the collection isn’t available. Find your next story in the {{ collection_name|default('biography') }} index.</p><a href="{{ url_for(collection_route|default('biography_index')) }}" class="mt-8 inline-block rounded-lg bg-forest px-6 py-3 text-sm font-medium text-white hover:bg-ink">Explore all {{ collection_plural|default('biographies') }} →</a></section>
+{% endblock %}
