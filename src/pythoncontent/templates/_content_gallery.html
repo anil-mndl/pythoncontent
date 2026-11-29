@@ -7,7 +7,7 @@
       {% set image_url = url_for('content_gallery_image', kind=story.kind, slug=story.slug, image_id=item.id) %}
       {% set preview_url = image_url|string + '?variant=detail' %}
     {% else %}
-      {% set image_url = item.image.src %}{% set preview_url = item.image.src %}
+      {% set image_url = item.image.src|legacy_image_url %}{% set preview_url = item.image.src|legacy_image_url %}
     {% endif %}
     <figure class="overflow-hidden rounded-2xl border border-ink/10 bg-white/50">
       <a href="{{ image_url }}" aria-label="View full image: {{ item.image.alt }}" class="block focus-visible:outline-2 focus-visible:outline-forest"><img src="{{ preview_url }}" alt="{{ item.image.alt }}" loading="lazy" {% if item.get('width') and item.get('height') %}width="{{ item.width }}" height="{{ item.height }}"{% endif %} class="h-auto w-full"></a>

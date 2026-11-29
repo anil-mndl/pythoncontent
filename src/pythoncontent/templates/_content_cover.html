@@ -1,5 +1,5 @@
 {% if story.cover.kind in ['image', 's3'] %}
-<img src="{% if story.cover.kind == 's3' %}{{ url_for('content_cover_image', kind=story.kind, slug=story.slug)|string + '?variant=detail' }}{% else %}{{ story.cover.src }}{% endif %}" alt="{{ story.cover.alt }}" class="{{ cover_class|default('aspect-[16/9] w-full rounded-2xl object-cover') }}">
+<img src="{% if story.cover.kind == 's3' %}{{ url_for('content_cover_image', kind=story.kind, slug=story.slug)|string + '?variant=detail' }}{% else %}{{ story.cover.src|legacy_image_url }}{% endif %}" alt="{{ story.cover.alt }}" class="{{ cover_class|default('aspect-[16/9] w-full rounded-2xl object-cover') }}">
 {% else %}
 <div class="artwork artwork-{{ story.cover.tone }} relative flex items-center justify-center overflow-hidden {{ cover_class|default('aspect-[16/9] w-full rounded-2xl') }}" aria-hidden="true">
   <span class="absolute top-6 left-6 text-[10px] font-semibold tracking-[2px] uppercase">{{ story.kind }} / {{ story.category }}</span>

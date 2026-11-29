@@ -3,7 +3,7 @@
   <article data-article="{{ article.title }}" class="{{ 'modern-card' if site_theme.id == 'modern' else 'group' }}">
     <a href="{{ url_for('content_detail', kind='article', slug=article.slug) }}" class="{{ 'modern-card-link' if site_theme.id == 'modern' else 'block rounded-2xl focus-visible:outline-2 focus-visible:outline-forest' }}">
       {% if article.cover.kind in ['image', 's3'] %}
-      <img src="{% if article.cover.kind == 's3' %}{{ url_for('content_cover_image', kind='article', slug=article.slug)|string + '?variant=card' }}{% else %}{{ article.cover.src }}{% endif %}" alt="{{ article.cover.alt }}" loading="lazy" class="aspect-[1.65] w-full rounded-2xl object-cover">
+      <img src="{% if article.cover.kind == 's3' %}{{ url_for('content_cover_image', kind='article', slug=article.slug)|string + '?variant=card' }}{% else %}{{ article.cover.src|legacy_image_url }}{% endif %}" alt="{{ article.cover.alt }}" loading="lazy" class="aspect-[1.65] w-full rounded-2xl object-cover">
       {% else %}
       <div class="artwork artwork-{{ article.cover.tone }} relative flex aspect-[1.65] items-center justify-center overflow-hidden rounded-2xl" aria-hidden="true"><span class="font-editorial text-[72px] leading-none tracking-[-5px] italic">{{ article.cover.initials }}</span></div>
       {% endif %}

@@ -1,0 +1,41 @@
+@import "../styles.css";
+
+@theme {
+  --color-paper: #ffffff;
+  --color-ink: #172d44;
+  --color-forest: #2463a6;
+  --color-muted: #566779;
+  --color-mist: #f1f6fb;
+  --font-sans: "Inter", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --font-editorial: "Inter", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+}
+
+@layer base {
+  ::selection { background: #d4e7fc; }
+  :focus-visible { outline: 3px solid #2463a6; outline-offset: 4px; }
+  select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%232463a6' stroke-width='1.5'%3E%3Cpath d='m5 7 5 5 5-5'/%3E%3C/svg%3E"); background-position: right .7rem center; background-repeat: no-repeat; background-size: 1rem; padding-right: 2.25rem; }
+}
+
+@layer components {
+  .biog-brand { @apply inline-flex items-center gap-2.5 text-3xl font-bold tracking-tight text-forest; }
+  .biog-button { @apply inline-flex min-h-11 items-center justify-center rounded-lg bg-forest px-5 py-3 text-sm font-semibold text-white transition hover:bg-ink; }
+  .biog-outline { @apply inline-flex min-h-11 items-center justify-center rounded-lg border border-forest/25 bg-white px-5 py-3 text-sm font-semibold text-forest transition hover:bg-mist; }
+  .biog-eyebrow { @apply text-sm font-semibold tracking-widest text-forest uppercase; }
+  .biog-breadcrumb { @apply flex flex-wrap items-center gap-2 py-6 text-sm text-muted; }
+  .biog-fact-values { @apply flex flex-wrap gap-2; }
+  .biog-fact-values a { @apply inline-block rounded-md border border-forest/15 bg-mist px-2.5 py-1 text-sm leading-6 text-forest transition hover:border-forest/40 hover:bg-blue-100; }
+  .biog-prose p { @apply mt-4 text-base leading-8 text-muted; overflow-wrap: anywhere; }
+  .biog-prose h2 { @apply text-2xl font-semibold leading-snug tracking-tight text-ink; }
+  .biog-site .font-editorial { font-style: normal; letter-spacing: -.025em; }
+  .biog-site .text-xs { font-size: .875rem; line-height: 1.5rem; }
+  .biog-site .text-sm { font-size: 1rem; }
+  .biog-site [class~="text-[8px]"], .biog-site [class~="text-[9px]"], .biog-site [class~="text-[10px]"], .biog-site [class~="text-[11px]"] { font-size: .875rem; letter-spacing: .04em; }
+  .biog-site [class*="bg-[#edf0e6]"], .biog-site [class*="bg-[#e4eadb]"] { background-color: #f1f6fb; }
+  .biog-site .artwork { background-image: none; }
+  .biog-site .artwork::after { display: none; }
+  .biog-site .artwork-sage, .biog-site .artwork-blue { background: #e5eff9; color: #2463a6; }
+  .biog-site .artwork-rose, .biog-site .artwork-peach { background: #f3e9e3; color: #805d4a; }
+  .biog-site .artwork-sand { background: #eeeedd; color: #62643e; }
+  .biog-site .artwork-lilac { background: #eceaf5; color: #655591; }
+  .biog-site details > summary { cursor: pointer; }
+}

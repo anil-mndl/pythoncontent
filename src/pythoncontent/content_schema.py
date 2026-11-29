@@ -83,10 +83,29 @@ class Fact(Payload):
         return self
 
 
+class InlineLink(Payload):
+    paragraph: Annotated[int, Field(strict=True, ge=0)]
+    start: Annotated[int, Field(strict=True, ge=0)]
+    end: Annotated[int, Field(strict=True, ge=1)]
+    url: HttpUrl
+
+
 class Section(Payload):
     id: Slug
     title: Text
     paragraphs: Annotated[list[Text], Field(min_length=1)]
+    links: list[InlineLink] | None = None
+
+    @model_validator(mode="after")
+    def valid_inline_links(self):
+        previous = (-1, 0)
+        for link in self.links or []:
+            if link.paragraph >= len(self.paragraphs) or not link.start < link.end <= len(self.paragraphs[link.paragraph]):
+                raise ValueError("Inline link offsets must fit their paragraph")
+            if link.paragraph < previous[0] or (link.paragraph == previous[0] and link.start < previous[1]):
+                raise ValueError("Inline links must be sorted and must not overlap")
+            previous = (link.paragraph, link.end)
+        return self
 
 
 class Source(Payload):

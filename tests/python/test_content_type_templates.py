@@ -8,6 +8,8 @@ import pytest
 from jinja2 import Environment, FileSystemLoader, StrictUndefined, TemplateNotFound, select_autoescape
 
 from pythoncontent.content_schema import validated_document
+from pythoncontent.inline_links import linked_paragraph
+from pythoncontent.legacy_media import legacy_image_url
 
 
 TEMPLATES = Path(__file__).resolve().parents[2] / "src/pythoncontent/templates"
@@ -50,6 +52,8 @@ def render(story):
     environment = Environment(loader=FileSystemLoader(TEMPLATES), autoescape=select_autoescape(["html"]),
                               undefined=StrictUndefined)
     environment.globals["url_for"] = url_for
+    environment.filters['linked_paragraph'] = linked_paragraph
+    environment.filters['legacy_image_url'] = legacy_image_url
     request = SimpleNamespace(state=SimpleNamespace(tenant=SimpleNamespace(name="Example site")),
                               url=SimpleNamespace(path=f"/{story['kind']}/{story['slug']}"))
     try:

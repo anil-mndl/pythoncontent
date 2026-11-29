@@ -1,0 +1,5 @@
+<form action="{{ url_for('search') }}" method="get" role="search" aria-label="Search biographies" class="mt-7 flex max-w-xl flex-col gap-3 sm:flex-row">
+  <label for="search" class="sr-only">Search biographies</label>
+  <input id="search" name="q" type="search" maxlength="200" value="{{ query|default('') }}" placeholder="Search a name, profession, or place" class="min-w-0 flex-1 rounded-lg border border-ink/20 bg-white px-4 py-3.5 text-base placeholder:text-muted">
+  <button class="biog-button">Search</button>
+</form>

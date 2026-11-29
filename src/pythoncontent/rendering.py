@@ -3,12 +3,23 @@
 from dataclasses import dataclass
 import re
 from typing import Any
+from urllib.parse import parse_qsl, urlencode
 
 from fastapi.templating import Jinja2Templates
 from jinja2 import ChoiceLoader, Environment, FileSystemLoader, PrefixLoader, select_autoescape
 
 from pythoncontent.catalog import category_slug
 from pythoncontent.themes import TEMPLATE_DIR, THEMES, get_theme
+from pythoncontent.legacy_media import legacy_image_url
+from pythoncontent.inline_links import linked_paragraph
+
+
+def canonical_url(url):
+    """Keep content-changing collection parameters; omit tracking parameters."""
+    collection = url.path in {'/biography', '/articles', '/search', '/static/coronavirus'} or url.path.startswith(('/category/', '/tag/', '/bio/'))
+    allowed = {'page', 'sort', 'q', 'category'} if collection else set()
+    query = [(key, value) for key, value in parse_qsl(url.query) if key in allowed]
+    return url.replace(query=urlencode(query), fragment='')
 
 
 @dataclass(frozen=True)
@@ -35,6 +46,9 @@ class ThemeRenderer:
                 autoescape=select_autoescape(["html", "xml"]),
             )
             environment.filters["category_slug"] = category_slug
+            environment.filters["canonical_url"] = canonical_url
+            environment.filters["legacy_image_url"] = legacy_image_url
+            environment.filters["linked_paragraph"] = linked_paragraph
             self._renderers[theme_id] = Jinja2Templates(env=environment)
         # Compatibility for existing filter introspection. Request handling
         # always picks a separate environment rather than changing this loader.

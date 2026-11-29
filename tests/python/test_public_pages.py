@@ -77,3 +77,15 @@ def test_contact_subject_prefill_is_escaped_and_limited():
         field = next(attrs for tag, attrs in parser.elements if tag == 'input' and attrs.get('name') == 'subject')
         assert field['value'] == subject
         assert client.get('/contact', params={'subject': 'x' * 201}).status_code == 422
+
+
+def test_legacy_contact_subject_is_supported_without_overriding_current_subject():
+    with TestClient(app) as client:
+        for query, expected in [({'Subject': 'Adam Sandler'}, 'Adam Sandler'),
+                                ({'Subject': 'Old', 'subject': 'Current'}, 'Current')]:
+            response = client.get('/contact', params=query)
+            parser = FormElements()
+            parser.feed(response.text)
+            field = next(attrs for tag, attrs in parser.elements if tag == 'input' and attrs.get('name') == 'subject')
+            assert field['value'] == expected
+        assert client.get('/contact', params={'Subject': 'x' * 201}).status_code == 422

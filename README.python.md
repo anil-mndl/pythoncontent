@@ -190,6 +190,12 @@ credentials, owner key, and allowlisted theme. Biog uses the existing DigitalOce
 database, dedicated password-authenticated login, and modern theme. The second
 site has nine public sample records for preview. Application relational schemas and
 page contexts are identical; no schema change is needed to switch themes.
+Available themes are `editorial` (the default), `modern`, and `biog`.
+The `biog` theme refreshes the original Biog blue-and-white design with responsive
+Tailwind layouts, compact fact links, and the existing biography content and media.
+Select it with `"theme":"biog"` on the Biog entry in `TENANTS`; other sites keep
+their independently selected themes. Run `npm run build --prefix frontend` after
+editing templates or Tailwind sources, and commit the compiled stylesheets.
 
 Repositories, agent-key stores, connection pools and template environments are
 isolated per site. Invalid configuration fails before serving; an unavailable

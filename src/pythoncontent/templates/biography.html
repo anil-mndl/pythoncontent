@@ -25,7 +25,7 @@
             <a href="#{{ story.sections[0].id }}" class="mt-8 inline-flex items-center gap-6 rounded-lg bg-forest px-5 py-3.5 text-sm font-medium text-white transition hover:bg-ink">Read the story <span aria-hidden="true">↓</span></a>
           </div>
           {% if story.cover.kind in ['image','s3'] %}
-          <img src="{{ url_for('biography_cover_image',slug=story.slug)|string + '?variant=detail' if story.cover.kind=='s3' else story.cover.src }}" alt="{{ story.cover.alt }}" class="aspect-[.95] w-full rounded-2xl object-cover">
+          <img src="{{ url_for('biography_cover_image',slug=story.slug)|string + '?variant=detail' if story.cover.kind=='s3' else story.cover.src|legacy_image_url }}" alt="{{ story.cover.alt }}" class="aspect-[.95] w-full rounded-2xl object-cover">
           {% else %}
           <div class="artwork artwork-{{ story.cover.tone }} relative flex min-h-80 items-center justify-center overflow-hidden rounded-2xl md:aspect-[.95]" aria-hidden="true">
             <span class="absolute top-8 left-8 text-[9px] font-medium tracking-[2px]">THE HUMAN COLLECTION</span>
@@ -75,7 +75,7 @@
             <section id="{{ section.id }}" class="mb-10 scroll-mt-8" aria-labelledby="heading-{{ section.id }}">
               <div class="mb-4 flex items-baseline gap-4"><span class="text-[10px] font-semibold text-forest">{{ '%02d'|format(loop.index) }}</span><h2 id="heading-{{ section.id }}" class="font-editorial text-3xl leading-tight tracking-[-.7px] sm:text-4xl">{{ section.title }}</h2></div>
               {% for paragraph in section.paragraphs %}
-              <p class="mt-4 text-base leading-8 text-muted wrap-anywhere">{{ paragraph }}</p>
+              <p class="mt-4 text-base leading-8 text-muted wrap-anywhere">{{ section|linked_paragraph(loop.index0) }}</p>
               {% endfor %}
             </section>
             {% endfor %}

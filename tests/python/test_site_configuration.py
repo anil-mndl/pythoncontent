@@ -51,6 +51,11 @@ def test_theme_is_an_allowlisted_identifier(value):
         Tenant(id='default', name='Biog', domains=('biog.example',), theme=value)
 
 
+def test_biog_theme_is_selectable_without_changing_the_default():
+    assert Tenant(id='default', name='Biog', domains=('biog.example',), theme='biog').theme == 'biog'
+    assert Tenant(id='other', name='Other', domains=('other.example',)).theme == 'editorial'
+
+
 @pytest.mark.parametrize('suffix', ['HOST', 'PORT', 'NAME', 'USER', 'PASSWORD'])
 def test_complete_namespaced_credentials_are_required(suffix):
     env = environment()

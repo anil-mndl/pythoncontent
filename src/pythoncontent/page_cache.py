@@ -140,6 +140,7 @@ class PageCache:
 _PUBLIC_PATHS = frozenset({
     "/", "/biography", "/categories", "/search", "/tags", "/about", "/contact",
     "/static/terms-of-use", "/static/privacy-policy",
+    "/static/coronavirus",
 })
 _PUBLIC_PREFIXES = ("/biography/", "/article/", "/product/", "/category/", "/tag/", "/bio/", "/video/")
 

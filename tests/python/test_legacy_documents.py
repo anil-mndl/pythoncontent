@@ -170,7 +170,8 @@ def test_fact_verification_is_not_publication_and_deleted_keys_never_project():
                             dict(id=2, content_id=1, attributekey_id=2, value='Deleted fact', published=1)]}
     doc = convert(tables).documents[0]
     assert doc['facts'] == [{'key': 'occupations', 'label': 'Occupations', 'value': 'Writer'}]
-    assert doc['category'] == doc['role'] == 'Writer'
+    assert doc['role'] == 'Writer'
+    assert doc['category'] == 'Other'
 
 
 def test_related_cards_are_independent_embedded_snapshots_and_ignore_drafts():
@@ -230,3 +231,101 @@ def test_public_last_version_ignores_stale_even_approved_content_pointer():
     result = convert(tables)
     assert result.documents[0]['summary'] == 'Public latest approved'
     assert result.report['warning_counts']['fallback_version'] == 1
+
+
+def test_biography_seo_keeps_keyword_title_and_description_without_changing_public_name():
+    tables = sample()
+    tables['content'][0]['keywords'] = 'Age, Career &amp; Family'
+    doc = convert(tables).documents[0]
+    assert doc['name'] == 'Person 1'
+    assert doc['summary'] == 'A musician & composer.'
+    assert doc['seo'] == {
+        'title': 'Person 1 Age, Career & Family',
+        'description': 'Person 1 Age, Career & Family | A musician & composer.',
+    }
+
+
+@pytest.mark.parametrize('keywords', [None, '', '   '])
+def test_biography_without_keywords_keeps_plain_seo_summary(keywords):
+    tables = sample()
+    tables['content'][0]['keywords'] = keywords
+    assert convert(tables).documents[0]['seo'] == {
+        'title': 'Person 1', 'description': 'A musician & composer.'}
+
+
+def test_non_biography_seo_does_not_gain_biography_keywords():
+    tables = sample()
+    tables['content'][0].update(type='static', keywords='Biography keywords')
+    assert convert(tables).documents[0]['seo'] == {
+        'title': 'Person 1', 'description': 'A musician & composer.'}
+
+
+@pytest.mark.parametrize('latest_source', ['version', 'attribute', 'image', 'video'])
+def test_updated_date_tracks_legacy_activity_timestamps_without_private_text(latest_source):
+    tables = {'content': [row(1, image_id=7, created='2010-01-01'),
+                          dict(row(10), type='video', content_parent_id=1, created='2020-01-01', published=0),
+                          dict(row(11), type='video', content_parent_id=1, created='2099-01-01')],
+              'version': [dict(id=1, content_id=1, status=1, summary='Public text', created='2020-01-01'),
+                          dict(id=2, content_id=1, status=0, summary='PRIVATE DRAFT', created='2020-01-01')],
+              'attributekey': [dict(id=1, uniqueKey='private', public=0),
+                               dict(id=2, uniqueKey='__pythoncontent_v1__summary', public=0)],
+              'attribute': [dict(id=1, content_id=1, attributekey_id=1, value='PRIVATE FACT', created='2020-01-01'),
+                            dict(id=2, content_id=1, attributekey_id=2, value='PRIVATE METADATA', created='2099-01-01')],
+              'image': [dict(id=7, content_id=1, published=0, title='PRIVATE IMAGE', created='2020-01-01'),
+                        dict(id=8, content_id=1, published=1, created='2099-01-01')]}
+    target = {'version': tables['version'][1], 'attribute': tables['attribute'][0],
+              'image': tables['image'][0], 'video': tables['content'][1]}[latest_source]
+    target['created'] = '2024-04-03 16:20:00'
+    original = deepcopy(tables)
+    doc = convert(tables).documents[0]
+    assert doc['updated'] == {'date': '2024-04-03', 'label': 'Apr 3, 2024'}
+    assert 'PRIVATE' not in str(doc)
+    assert tables == original
+
+
+def test_explicit_last_modified_retains_precedence_and_existing_label_format():
+    tables = {'content': [row(1, lastModified='2022-04-03')],
+              'version': [dict(id=1, content_id=1, status=1, summary='Public', created='2025-01-01')]}
+    assert convert(tables).documents[0]['updated'] == {'date': '2022-04-03', 'label': 'April 3, 2022'}
+
+
+@pytest.mark.parametrize('field', ['created', 'created_at'])
+def test_updated_date_falls_back_to_source_creation_when_activity_is_undated(field):
+    tables = {'content': [row(1, **{field: '2019-12-11'})],
+              'version': [dict(id=1, content_id=1, status=1, summary='Public', created='invalid')]}
+    assert convert(tables).documents[0]['updated'] == {'date': '2019-12-11', 'label': 'Dec 11, 2019'}
+
+
+def test_inline_links_keep_offsets_after_normalizing_repeated_labels_formatting_and_entities():
+    tables = {'content': [row(1)], 'version': [dict(id=1, content_id=1, status=1, detail=
+        '<p>  Same <a href="https://example.org/first">Same</a>'
+        '<a href="https://example.org/next">Next</a> and '
+        '<a href="https://example.org/multi">  multi <b>word</b> &amp; label  </a> end.</p>'
+        '<h2>Later</h2><p><a href="https://example.org/last">Last</a> paragraph.</p>')]}
+    original = deepcopy(tables)
+    sections = convert(tables).documents[0]['sections']
+    assert sections[0]['paragraphs'] == ['Same SameNext and multi word & label end.']
+    assert sections[0]['links'] == [
+        {'paragraph': 0, 'start': 5, 'end': 9, 'url': 'https://example.org/first'},
+        {'paragraph': 0, 'start': 9, 'end': 13, 'url': 'https://example.org/next'},
+        {'paragraph': 0, 'start': 18, 'end': 36, 'url': 'https://example.org/multi'},
+    ]
+    assert sections[1]['links'] == [
+        {'paragraph': 0, 'start': 0, 'end': 4, 'url': 'https://example.org/last'}]
+    assert tables == original
+
+
+def test_inline_links_discard_unsafe_heading_and_cross_block_spans_but_keep_citations():
+    tables = {'content': [row(1)], 'version': [dict(id=1, content_id=1, status=1, detail=
+        '<h2><a href="https://example.org/heading">Heading</a></h2>'
+        '<p><a href="javascript:alert(1)">Unsafe</a> '
+        '<a href="https://user:password@example.org/">Credentials</a>'
+        '<script><a href="https://example.org/hidden">Hidden</a></script></p>'
+        '<a href="https://example.org/cross"><p>Cross</p><p>block</p></a>'
+        '<p>Read <cite><a href="https://example.org/cite">the citation</a></cite>.</p>')]}
+    doc = convert(tables).documents[0]
+    assert doc['sections'][0]['paragraphs'] == ['Unsafe Credentials', 'Cross', 'block', 'Read the citation.']
+    assert doc['sections'][0]['links'] == [
+        {'paragraph': 3, 'start': 5, 'end': 17, 'url': 'https://example.org/cite'}]
+    assert doc['sources'] == [{'name': 'the citation', 'url': 'https://example.org/cite'}]
+    assert 'Hidden' not in str(doc)

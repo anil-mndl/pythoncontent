@@ -18,6 +18,7 @@ from typing import Any
 from sqlalchemy import MetaData, String, Table, delete, func, insert, select, text, update
 from sqlalchemy.orm import Session
 
+from pythoncontent.catalog import CatalogPage, card_payload
 from pythoncontent.content_schema import CONTENT_MODELS, validated_document
 from pythoncontent.content_versions import ContentAlreadyExists, ContentNotFound, ContentPreconditionFailed, document_etag
 from pythoncontent.database import MockDatabase, _validate_alias_path, _validate_kind, _validate_tenant_id, _validated_biography
@@ -131,9 +132,19 @@ class LegacyPostgresDatabase:
             tag_ids = {link['tag_id'] for link in rows['content_tag'] if link['content_id'] == identifier}
             return [tag for tag in rows['tag'] if tag['id'] in tag_ids]
         if field == 'seo':
-            return [content.get('title'), version.get('summary')]
+            return [content.get('title'), content.get('keywords') if content.get('type') == 'biography' else None,
+                    version.get('summary'), body if not version.get('summary') else None]
         if field == 'updated':
-            return content.get('lastModified')
+            metadata_keys = {row['id'] for row in rows['attributekey']
+                             if str(row.get('uniqueKey', '')).startswith(_META)}
+            versions = [[row['id'], row.get('created')] for row in rows['version'] if row.get('content_id') == identifier]
+            dates = [[row['id'], row.get('created')] for row in rows['attribute']
+                     if row.get('content_id') == identifier and row.get('attributekey_id') not in metadata_keys]
+            image = next((row for row in rows['image'] if row['id'] == content.get('image_id')), {})
+            video = min((row for row in rows['content'] if row.get('content_parent_id') == identifier and row.get('type') == 'video'),
+                        key=lambda row: row['id'], default={})
+            return [content.get('lastModified'), content.get('created_at'), content.get('created'), versions, dates,
+                    [image.get('id'), image.get('created')], [video.get('id'), video.get('created')]]
         if field == 'sources':
             return [body, attributes]
         if field in {'videos', 'timeline'}:
@@ -206,6 +217,11 @@ class LegacyPostgresDatabase:
 
     def browse(self, **options):
         return self._catalog().browse(**options)
+
+    def browse_recent(self, *, page_size=20) -> CatalogPage:
+        documents, _ = self._snapshot()
+        biographies = [document for _, document in reversed(documents) if document['kind'] == 'biography']
+        return CatalogPage([card_payload(document) for document in biographies[:page_size]], len(biographies), 1, page_size)
 
     def list_content_summaries(self, kind=None, query='', page=1, page_size=20):
         return self._catalog().list_content_summaries(kind, query, page, page_size)

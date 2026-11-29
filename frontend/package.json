@@ -2,10 +2,11 @@
   "name": "pythoncontent-styles",
   "private": true,
   "scripts": {
-    "build": "npm run build:legacy && npm run build:editorial && npm run build:modern",
+    "build": "npm run build:legacy && npm run build:editorial && npm run build:modern && npm run build:biog",
     "build:legacy": "tailwindcss -i styles.css -o ../src/pythoncontent/static/site.css --minify",
     "build:editorial": "tailwindcss -i themes/editorial.css -o ../src/pythoncontent/static/themes/editorial/site.css --minify",
     "build:modern": "tailwindcss -i themes/modern.css -o ../src/pythoncontent/static/themes/modern/site.css --minify",
+    "build:biog": "tailwindcss -i themes/biog.css -o ../src/pythoncontent/static/themes/biog/site.css --minify",
     "watch": "npm run build:legacy -- --watch"
   },
   "devDependencies": {

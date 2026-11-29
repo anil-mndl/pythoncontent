@@ -25,11 +25,11 @@ def source():
     engine = create_engine('sqlite://')
     metadata = MetaData()
     specs = {
-        'content': [('seoUrl', String(255)), ('type', String(45)), ('title', String(255)), ('published', Integer), ('deleted_at', DateTime), ('version_id', Integer), ('content_category_id', Integer), ('content_parent_id', Integer), ('image_id', Integer), ('lastModified', Date), ('timelineDate', Date), ('created', DateTime), ('user_id', Integer)],
+        'content': [('seoUrl', String(255)), ('type', String(45)), ('title', String(255)), ('keywords', Text), ('published', Integer), ('deleted_at', DateTime), ('version_id', Integer), ('content_category_id', Integer), ('content_parent_id', Integer), ('image_id', Integer), ('lastModified', Date), ('timelineDate', Date), ('created', DateTime), ('user_id', Integer)],
         'version': [('content_id', Integer), ('status', Integer), ('summary', Text), ('detail', Text), ('markdown', Text), ('created', DateTime), ('createdby_user_id', Integer)],
         'attributekey': [('uniqueKey', String(100)), ('displayText', String(255)), ('public', Integer), ('deleted_at', DateTime)],
-        'attribute': [('content_id', Integer), ('attributekey_id', Integer), ('link_content_id', Integer), ('value', Text), ('source', Text), ('published', Integer), ('removed', Integer), ('flag', Integer)],
-        'image': [('content_id', Integer), ('fileLocation', String(255)), ('s3Url', Text), ('remoteUrl', Text), ('title', Text), ('caption', Text), ('published', Integer)],
+        'attribute': [('content_id', Integer), ('attributekey_id', Integer), ('link_content_id', Integer), ('value', Text), ('source', Text), ('published', Integer), ('removed', Integer), ('flag', Integer), ('created', DateTime)],
+        'image': [('content_id', Integer), ('fileLocation', String(255)), ('s3Url', Text), ('remoteUrl', Text), ('title', Text), ('caption', Text), ('published', Integer), ('created', DateTime)],
         'tag': [('seoUrl', String(255)), ('title', Text), ('published', Integer)],
     }
     tables = {name: Table(name, metadata, Column('id', Integer, primary_key=True), *(Column(key, type_) for key, type_ in fields)) for name, fields in specs.items()}
@@ -308,3 +308,63 @@ def test_native_s3_image_caption_and_title_edits_keep_the_asset_visible(source):
     current = db.get_by_slug(payload['slug'])
     assert current['cover'] == {'kind': 's3', 'key': asset['key'], 'alt': 'Laravel alt'}
     assert current['images'] and all(image['image']['kind'] == 's3' and image['caption'] == 'Laravel caption' for image in current['images'])
+
+
+def test_native_keywords_invalidate_api_seo_override(source):
+    engine, factory, tables = source
+    db = repository(factory)
+    payload = deepcopy(BIOGRAPHIES[0])
+    payload['seo'] = {'title': 'API title', 'description': 'API description'}
+    db.create_content(payload)
+    assert db.get_by_slug(payload['slug'])['seo'] == payload['seo']
+    with engine.begin() as connection:
+        connection.execute(update(tables['content']).where(tables['content'].c.seoUrl == payload['slug']).values(keywords='Age and Career'))
+    assert db.get_by_slug(payload['slug'])['seo'] == {
+        'title': payload['name'] + ' Age and Career',
+        'description': payload['name'] + ' Age and Career | ' + payload['summary'],
+    }
+
+
+@pytest.mark.parametrize('source_field', ['version', 'attribute', 'image', 'video', 'created'])
+def test_native_activity_changes_invalidate_api_updated_override(source, source_field):
+    engine, factory, tables = source
+    db = repository(factory)
+    payload = deepcopy(BIOGRAPHIES[0])
+    payload['cover'] = {'kind': 'image', 'src': 'https://example.org/portrait.jpg', 'alt': 'Portrait'}
+    payload['facts'] = [{'key': 'occupation', 'label': 'Occupation', 'value': 'Writer'}]
+    payload['videos'] = [{'title': 'Interview', 'description': 'Public interview', 'youtube_id': 'sZkP9nTZ_cA'}]
+    payload['updated'] = {'date': '2020-04-03', 'label': 'Editorial update label'}
+    db.create_content(payload)
+    assert db.get_by_slug(payload['slug'])['updated'] == payload['updated']
+    with engine.begin() as connection:
+        native = connection.execute(select(tables['content']).where(tables['content'].c.seoUrl == payload['slug'])).mappings().one()
+        if source_field == 'version':
+            statement = update(tables['version']).where(tables['version'].c.id == native['version_id'])
+        elif source_field == 'attribute':
+            public_keys = select(tables['attributekey'].c.id).where(tables['attributekey'].c.public == 1)
+            statement = update(tables['attribute']).where(tables['attribute'].c.content_id == native['id'], tables['attribute'].c.attributekey_id.in_(public_keys))
+        elif source_field == 'image':
+            statement = update(tables['image']).where(tables['image'].c.id == native['image_id'])
+        elif source_field == 'video':
+            statement = update(tables['content']).where(tables['content'].c.content_parent_id == native['id'], tables['content'].c.type == 'video')
+        else:
+            statement = update(tables['content']).where(tables['content'].c.id == native['id'])
+        connection.execute(statement.values(created=datetime(2030, 1, 2)))
+    assert db.get_by_slug(payload['slug'])['updated'] == {'date': '2020-04-03', 'label': 'April 3, 2020'}
+
+
+def test_recent_browse_returns_newest_native_biographies_before_alphabetical_names(source):
+    engine, factory, tables = source
+    with engine.begin() as connection:
+        connection.execute(insert(tables['content']), [
+            dict(id=index, seoUrl=f'person-{index}', type='biography', title=f'Person {index:02}', published=1)
+            for index in range(2, 24)])
+        connection.execute(insert(tables['content']), [
+            dict(id=30, seoUrl='draft', type='biography', title='Draft', published=0, deleted_at=None),
+            dict(id=31, seoUrl='article', type='static', title='Article', published=1, deleted_at=None),
+            dict(id=32, seoUrl='deleted', type='biography', title='Deleted', published=1, deleted_at=datetime(2020, 1, 1))])
+    page = repository(factory).browse_recent()
+    assert [item['slug'] for item in page.items] == [f'person-{index}' for index in range(23, 3, -1)]
+    assert page.total == 23 and page.page == 1 and page.page_size == 20
+    assert 'sections' not in page.items[0]
+    assert [item['slug'] for item in repository(factory).browse_recent(page_size=2).items] == ['person-23', 'person-22']

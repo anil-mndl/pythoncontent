@@ -59,7 +59,7 @@ class Landmarks(HTMLParser):
             self.links.append(attrs["href"][1:])
 
 
-@pytest.mark.parametrize("theme", ["editorial", "modern"])
+@pytest.mark.parametrize("theme", ["editorial", "modern", "biog"])
 @pytest.mark.parametrize("name,context,expected", list(cases()), ids=lambda value: value if isinstance(value, str) else None)
 def test_all_page_families_preserve_content_and_accessible_landmarks(theme, name, context, expected):
     original = deepcopy(context)
@@ -86,7 +86,48 @@ def test_modern_has_its_own_home_layout_and_card_presentation():
     assert BIOGRAPHIES[0]["summary"] in html
 
 
-@pytest.mark.parametrize("theme", ["editorial", "modern"])
+def test_biog_home_has_brand_search_and_database_driven_cards():
+    html = templates.TemplateResponse(request=request_for("biog"), name="index.html", context=catalog_context()).body.decode()
+    assert 'data-theme="biog"' in html
+    assert 'aria-label="Search biographies"' in html
+    assert 'name="q"' in html
+    assert 'biog<span' in html
+    assert 'data-biography=' in html
+    assert BIOGRAPHIES[0]['summary'] in html
+    assert '/login' not in html and '/register' not in html
+
+
+def test_biog_detail_preserves_body_and_renders_individual_occupation_chips():
+    story = deepcopy(BIOGRAPHIES[0])
+    story['facts'] = [{'key': 'occupations', 'label': 'Occupations',
+                       'values': ['Actor', 'Television actor', 'Film producer']}]
+    html = templates.TemplateResponse(request=request_for('biog'), name='biography.html', context={'story':story}).body.decode()
+    assert 'class="biog-fact-values"' in html
+    for value in story['facts'][0]['values']:
+        assert f'>{value}</a>' in html
+    for section in story['sections']:
+        assert section['title'] in html
+        for paragraph in section['paragraphs']:
+            from markupsafe import escape
+            assert str(escape(paragraph)) in html
+    assert story['seo']['title'] in html
+
+
+def test_biog_canonical_preserves_collection_pagination_and_omits_tracking():
+    request = request_for('biog', '/biography?page=2&utm_source=preview')
+    html = templates.TemplateResponse(request=request, name='catalog.html', context=catalog_context()).body.decode()
+    assert '<link rel="canonical" href="https://example.test/biography?page=2">' in html
+
+
+def test_biog_shell_ids_cannot_collide_with_valid_document_sections():
+    story = deepcopy(BIOGRAPHIES[0])
+    story['sections'] = [{'id':'header-search', 'title':'Header search', 'paragraphs':['A valid section.']}]
+    story = validated_document(story)
+    html = templates.TemplateResponse(request=request_for('biog'), name='biography.html', context={'story':story}).body.decode()
+    landmarks = Landmarks()
+    landmarks.feed(html)
+    assert len(landmarks.ids) == len(set(landmarks.ids))
+@pytest.mark.parametrize("theme", ["editorial", "modern", "biog"])
 @pytest.mark.parametrize("kind", ["biography", "article", "product"])
 def test_document_text_is_escaped_and_optional_collections_may_be_empty(theme, kind):
     story = deepcopy(BIOGRAPHIES[0] if kind == "biography" else next(
@@ -105,7 +146,7 @@ def test_document_text_is_escaped_and_optional_collections_may_be_empty(theme, k
     assert ">None<" not in html
 
 
-@pytest.mark.parametrize("theme", ["editorial", "modern"])
+@pytest.mark.parametrize("theme", ["editorial", "modern", "biog"])
 def test_catalog_empty_and_prompt_states_remain_actionable(theme):
     for prompt, expected in [(False, "No stories found"), (True, "Who are you curious about?")]:
         context = catalog_context([])
@@ -116,7 +157,7 @@ def test_catalog_empty_and_prompt_states_remain_actionable(theme):
         assert 'role="search"' in html and '<label for="search"' in html
 
 
-@pytest.mark.parametrize("theme", ["editorial", "modern"])
+@pytest.mark.parametrize("theme", ["editorial", "modern", "biog"])
 def test_card_media_keeps_parent_routes_and_private_keys_out_of_html(theme):
     story = deepcopy(BIOGRAPHIES[0])
     story["cover"] = {"kind": "s3", "key": "private/site/media.jpg", "alt": "A portrait"}

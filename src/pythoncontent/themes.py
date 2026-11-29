@@ -8,7 +8,7 @@ from types import MappingProxyType
 
 PACKAGE_DIR = Path(__file__).resolve().parent
 TEMPLATE_DIR = PACKAGE_DIR / "templates"
-THEME_IDS = frozenset({"editorial", "modern"})
+THEME_IDS = frozenset({"editorial", "modern", "biog"})
 
 
 @dataclass(frozen=True)

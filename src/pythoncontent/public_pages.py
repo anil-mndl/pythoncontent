@@ -82,7 +82,10 @@ def privacy_page(request: Request) -> HTMLResponse:
 
 
 @router.get("/contact", response_class=HTMLResponse, include_in_schema=False, name="contact")
-def contact(request: Request, subject: str = Query(default="", max_length=200)) -> HTMLResponse:
+def contact(request: Request, subject: str = Query(default="", max_length=200),
+            legacy_subject: str = Query(default="", alias="Subject", max_length=200)) -> HTMLResponse:
+    if 'subject' not in request.query_params:
+        subject = legacy_subject
     return templates.TemplateResponse(
         request=request, name="contact.html", context={"page": CONTACT, "subject": subject},
     )

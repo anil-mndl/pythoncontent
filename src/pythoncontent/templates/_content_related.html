@@ -7,7 +7,7 @@
     <article class="min-w-0">
       <a href="{{ url_for('content_detail', kind=item.kind, slug=item.slug) }}" class="group block rounded-2xl focus-visible:outline-2 focus-visible:outline-forest">
         {% if item.cover.kind in ['image', 's3'] %}
-        <img src="{% if item.cover.kind == 's3' %}{{ url_for('content_related_image', kind=story.kind, slug=story.slug, related_kind=item.kind, related_slug=item.slug)|string + '?variant=card' }}{% else %}{{ item.cover.src }}{% endif %}" alt="{{ item.cover.alt }}" loading="lazy" class="aspect-[4/3] w-full rounded-2xl object-cover">
+        <img src="{% if item.cover.kind == 's3' %}{{ url_for('content_related_image', kind=story.kind, slug=story.slug, related_kind=item.kind, related_slug=item.slug)|string + '?variant=card' }}{% else %}{{ item.cover.src|legacy_image_url }}{% endif %}" alt="{{ item.cover.alt }}" loading="lazy" class="aspect-[4/3] w-full rounded-2xl object-cover">
         {% else %}
         <div class="artwork artwork-{{ item.cover.tone }} flex aspect-[4/3] items-center justify-center overflow-hidden rounded-2xl" aria-hidden="true"><span class="font-editorial text-8xl tracking-[-4px] italic">{{ item.cover.initials }}</span></div>
         {% endif %}

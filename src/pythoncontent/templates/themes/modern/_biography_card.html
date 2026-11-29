@@ -4,7 +4,7 @@
       {% if story.cover.kind in ['image', 's3'] %}
         {% if story.cover.kind == 's3' %}
           {% set cover_url = url_for('biography_related_image', slug=media_parent_slug, related_slug=story.slug) if media_parent_slug is defined else url_for('biography_cover_image', slug=story.slug) %}
-        {% else %}{% set cover_url = story.cover.src %}{% endif %}
+        {% else %}{% set cover_url = story.cover.src|legacy_image_url %}{% endif %}
         <img src="{{ cover_url|string + '?variant=card' if story.cover.kind == 's3' else cover_url }}" alt="{{ story.cover.alt }}" loading="lazy">
       {% else %}
         <div class="artwork artwork-{{ story.cover.tone }} modern-card-monogram" aria-hidden="true"><span class="modern-card-initials">{{ story.cover.initials }}</span><span class="modern-card-orbit"></span></div>

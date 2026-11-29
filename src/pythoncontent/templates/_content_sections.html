@@ -23,7 +23,7 @@
     {% for section in story.sections %}
     <section id="{{ section.id }}" aria-labelledby="heading-{{ section.id }}" class="mb-10 scroll-mt-8">
       <h2 id="heading-{{ section.id }}" class="font-editorial text-3xl leading-tight tracking-[-.7px] sm:text-4xl">{{ section.title }}</h2>
-      {% for paragraph in section.paragraphs %}<p class="mt-4 text-base leading-8 text-muted wrap-anywhere">{{ paragraph }}</p>{% endfor %}
+      {% for paragraph in section.paragraphs %}<p class="mt-4 text-base leading-8 text-muted wrap-anywhere">{{ section|linked_paragraph(loop.index0) }}</p>{% endfor %}
     </section>
     {% endfor %}
     {% if story.kind == 'product' and story.specifications %}

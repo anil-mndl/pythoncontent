@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="{% block description %}Discover the lives behind the names. Read biographies, explore careers, and get to know the people who shape our world.{% endblock %}">
+  <title>{% block title %}Biographies &amp; life stories | {{ site_theme.name }}{% endblock %}</title>
+  <link rel="canonical" href="{{ request.url|canonical_url }}">
+  {% if request.url.hostname and request.url.hostname.endswith('.ondigitalocean.app') %}<meta name="robots" content="noindex, follow">{% endif %}
+  <link rel="stylesheet" href="{{ url_for('static', path=site_theme.css_path) }}?v={{ site_theme.version }}">
+  <script src="{{ url_for('static', path='images.js') }}"></script>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232463a6'/%3E%3Cpath d='M8 7v18h8a6 6 0 000-12h-4V7zm4 10h4a2 2 0 010 4h-4z' fill='white'/%3E%3C/svg%3E">
+</head>
+<body class="biog-site bg-paper font-sans text-ink" data-theme="biog">
+  <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-lg focus:bg-forest focus:px-5 focus:py-3 focus:text-white">Skip to content</a>
+  <header class="border-b border-ink/10 bg-white">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-5 px-5 py-5 sm:px-8 lg:flex-nowrap">
+      <a href="/" aria-label="{{ site_theme.name }} home" class="biog-brand">{% include '_brand.html' %}</a>
+      <nav aria-label="Main navigation" class="hidden items-center gap-6 text-sm font-medium lg:flex">
+        <a href="{{ url_for('biography_index') }}" class="hover:text-forest" {% if request.url.path == '/biography' %}aria-current="page"{% endif %}>Biographies</a>
+        {% for label, slug in [('Actresses','actresses'),('Actors','actors'),('Players','players'),('Politicians','politicians')] %}<a href="{{ url_for('category_page', slug=slug) }}" class="hover:text-forest" {% if request.url.path == '/category/' ~ slug %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+        <a href="{{ url_for('category_index') }}" class="hover:text-forest">All categories</a>
+      </nav>
+      <details class="relative lg:hidden"><summary class="rounded-lg border border-ink/15 px-4 py-2 text-sm font-medium">Menu</summary><nav aria-label="Mobile navigation" class="absolute top-full right-0 z-30 mt-3 w-64 rounded-xl border border-ink/10 bg-white p-3 shadow-lg">{% for label, path in [('Home','/'),('Biographies','/biography'),('Actresses','/category/actresses'),('Actors','/category/actors'),('Players','/category/players'),('Politicians','/category/politicians'),('All categories','/categories'),('Topics','/tags')] %}<a href="{{ path }}" class="block rounded-lg px-4 py-3 text-sm hover:bg-mist">{{ label }}</a>{% endfor %}</nav></details>
+      <form action="{{ url_for('search') }}" method="get" role="search" aria-label="Site search" class="flex w-full items-center gap-2 rounded-lg border border-ink/15 bg-mist px-3 lg:w-52 xl:w-60">
+        <label class="sr-only" for="biog:header-search">Search Biog</label><svg aria-hidden="true" class="size-4 shrink-0 text-muted" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg>
+        <input id="biog:header-search" name="q" type="search" maxlength="200" placeholder="Search biographies" class="min-w-0 flex-1 bg-transparent py-3 text-sm" value="{{ query|default('') }}"><button aria-label="Submit site search" class="rounded px-1 py-2 text-forest">Go</button>
+      </form>
+    </div>
+  </header>
+  <main id="main" class="mx-auto max-w-7xl px-5 sm:px-8">{% block content %}{% endblock %}</main>
+  <footer class="mt-8 border-t border-ink/10 bg-mist">
+    <div class="mx-auto grid max-w-7xl gap-8 px-5 py-12 sm:px-8 md:grid-cols-[1fr_auto]">
+      <div><a href="/" aria-label="{{ site_theme.name }} home" class="biog-brand">{% include '_brand.html' %}</a><p class="mt-4 max-w-sm text-sm leading-7 text-muted">The lives behind the names.<br>Explore a world of people, one biography at a time.</p></div>
+      <nav aria-label="Footer navigation" class="flex flex-wrap items-start gap-x-7 gap-y-4 text-sm font-medium"><a href="{{ url_for('about') }}" class="hover:text-forest">About</a><a href="{{ url_for('contact') }}" class="hover:text-forest">Contact us</a><a href="{{ url_for('terms_page') }}" class="hover:text-forest">Terms of use</a><a href="{{ url_for('privacy_page') }}" class="hover:text-forest">Privacy policy</a><a href="#main" class="hover:text-forest">Back to top</a></nav>
+    </div>
+    <div class="mx-auto max-w-7xl border-t border-ink/10 px-5 py-5 text-sm text-muted sm:px-8">{{ site_theme.name }} · Biographies &amp; life stories</div>
+  </footer>
+</body>
+</html>

@@ -68,7 +68,7 @@ class Tenant(BaseModel):
     domains: Annotated[tuple[str, ...], Field(min_length=1)]
     api_key_env: Annotated[str, Field(pattern=r"^[A-Z][A-Z0-9_]*$", max_length=100)]
     database_env_prefix: Annotated[str, Field(pattern=r"^[A-Z][A-Z0-9_]*$", max_length=100)] | None = None
-    theme: Literal["editorial", "modern"] = "editorial"
+    theme: Literal["editorial", "modern", "biog"] = "editorial"
 
     @model_validator(mode="before")
     @classmethod

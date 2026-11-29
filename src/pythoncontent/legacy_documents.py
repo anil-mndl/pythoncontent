@@ -64,22 +64,45 @@ class _Body(HTMLParser):
         self.title = 'Overview'
         self.paragraphs = []
         self.buffer = []
+        self.links = []
+        self.spans = []
         self.heading = None
         self.ignored = []
         self.anchor = None
         self.cite_depth = 0
 
     def _paragraph(self):
-        text = _clean(''.join(self.buffer))
+        raw = ''.join(self.buffer)
+        text = _clean(raw)
+        if self.anchor:
+            # Anchors crossing block boundaries cannot describe one paragraph.
+            self.anchor['start'] = None
+        for raw_start, raw_end, url in self.spans:
+            label_raw = raw[raw_start:raw_end]
+            label = _clean(label_raw)
+            # Include leading anchor whitespace in the prefix so collapsing it
+            # contributes one space even when it begins inside the anchor.
+            leading = len(label_raw) - len(label_raw.lstrip())
+            prefix = raw[:raw_start + leading]
+            clean_prefix = _clean(prefix)
+            start = len(clean_prefix) + bool(clean_prefix and prefix and prefix[-1].isspace())
+            end = start + len(label)
+            if label and text[start:end] == label:
+                self.links.append({'paragraph': len(self.paragraphs), 'start': start, 'end': end, 'url': url})
         self.buffer = []
+        self.spans = []
         if text:
             self.paragraphs.append(text)
 
     def _section(self):
         self._paragraph()
         if self.paragraphs:
-            self.sections.append({'title': self.title, 'paragraphs': self.paragraphs})
+            section = {'title': self.title, 'paragraphs': self.paragraphs}
+            if self.links:
+                section['links'] = self.links
+            self.sections.append(section)
         self.paragraphs = []
+        self.links = []
 
     def handle_starttag(self, tag, attrs):
         if self.ignored:
@@ -103,7 +126,8 @@ class _Body(HTMLParser):
         if tag == 'a':
             citation = bool(self.cite_depth or re.search(r'\b(sources?|references?|citations?|bibliography)\b', self.title, re.I)
                             or 'citation' in attributes.get('class', '').lower())
-            self.anchor = (attributes.get('href'), [], citation)
+            self.anchor = {'href': attributes.get('href'), 'parts': [], 'citation': citation,
+                           'start': len(''.join(self.buffer)) if self.heading is None else None}
 
     def handle_endtag(self, tag):
         if self.ignored:
@@ -116,10 +140,11 @@ class _Body(HTMLParser):
         elif tag in self._blocks:
             self._paragraph()
         if tag == 'a' and self.anchor:
-            href, parts, citation = self.anchor
-            url = _url(href)
-            if citation and url:
-                self.sources.append({'name': _clean(''.join(parts)) or urlsplit(url).hostname, 'url': url})
+            url = _url(self.anchor['href'])
+            if self.anchor['citation'] and url:
+                self.sources.append({'name': _clean(''.join(self.anchor['parts'])) or urlsplit(url).hostname, 'url': url})
+            if url and self.anchor['start'] is not None and self.heading is None:
+                self.spans.append((self.anchor['start'], len(''.join(self.buffer)), url))
             self.anchor = None
         if tag == 'cite':
             self.cite_depth = max(0, self.cite_depth - 1)
@@ -132,7 +157,7 @@ class _Body(HTMLParser):
         else:
             self.buffer.append(data)
         if self.anchor:
-            self.anchor[1].append(data)
+            self.anchor['parts'].append(data)
 
     def finish(self, value):
         self.feed(str(value or '').replace('\\r\\n', '\n').replace('\\n', '\n').replace("\\'", "'"))
@@ -276,6 +301,23 @@ def convert_legacy(tables: dict[str, list[dict]]) -> ConversionResult:
             skip('attribute_source', attribute, 'invalid_http_url')
 
     images = {r['id']: r for r in ordered('image')}
+    # Laravel's lastModifiedDate uses activity timestamps even on nonpublic
+    # rows. Only dates contribute here; their private text is never projected.
+    # Exclude our own presentation metadata, which is not Laravel source data.
+    metadata_keys = {key['id'] for key in keys.values()
+                     if str(key.get('uniqueKey', '')).startswith('__pythoncontent_v1__')}
+    activity_dates = defaultdict(list)
+    for table in ('version', 'attribute'):
+        for activity in ordered(table):
+            if table == 'attribute' and activity.get('attributekey_id') in metadata_keys:
+                continue
+            when = _date(activity.get('created'))
+            if when:
+                activity_dates[activity.get('content_id')].append(when)
+    first_videos = {}
+    for child in contents:
+        if child.get('type') == 'video':
+            first_videos.setdefault(child.get('content_parent_id'), child)
     images_by_content = defaultdict(list)
     for image in ordered('image'):
         images_by_content[image.get('content_id')].append(image)
@@ -334,7 +376,8 @@ def convert_legacy(tables: dict[str, list[dict]]) -> ConversionResult:
         occupations = groups.get('occupations', {}).get('values', [])
         category_row = content_by_id.get(row.get('content_category_id'), {})
         category = _text(category_row.get('title')) if category_row and not category_row.get('deleted_at') else ''
-        category = category or (', '.join(occupations) if occupations else 'Other')
+        # A missing category is not a taxonomy made from every occupation.
+        category = category or 'Other'
         role = ', '.join(occupations) or category
         facts = []
         for group in groups.values():
@@ -384,13 +427,24 @@ def convert_legacy(tables: dict[str, list[dict]]) -> ConversionResult:
             if source['url'] not in source_urls:
                 source_urls.add(source['url'])
                 sources.append(source)
+        keywords = _text(row.get('keywords')) if kind == 'biography' else ''
+        seo_title = f'{title} {keywords}' if keywords else title
         document = dict(schema_version=1, kind=kind, slug=slug, category=category, summary=summary,
                         cover=cover, intro=intro, sections=sections, sources=sources,
-                        seo={'title': title, 'description': summary}, tags=document_tags,
+                        seo={'title': seo_title, 'description': f'{seo_title} | {summary}' if keywords else summary}, tags=document_tags,
                         images=gallery, related=[])
         updated = _date(row.get('lastModified'))
+        label_format = '%B %d, %Y'
+        if not updated:
+            dates = activity_dates[identifier] + [
+                _date(images.get(row.get('image_id'), {}).get('created')),
+                _date(first_videos.get(identifier, {}).get('created')),
+            ]
+            updated = max((when for when in dates if when), default=None)
+            updated = updated or _date(row.get('created_at')) or _date(row.get('created'))
+            label_format = '%b %d, %Y'
         if updated:
-            document['updated'] = {'date': updated, 'label': date.fromisoformat(updated).strftime('%B %d, %Y').replace(' 0', ' ')}
+            document['updated'] = {'date': updated, 'label': date.fromisoformat(updated).strftime(label_format).replace(' 0', ' ')}
         words = sum(len(p.split()) for s in sections for p in s['paragraphs'])
         if kind == 'biography':
             document.update(name=title, subtitle=role, role=role, facts=facts, reading_minutes=max(1, (words + 199) // 200), videos=[], timeline=[])

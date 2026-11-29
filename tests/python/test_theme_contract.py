@@ -28,7 +28,7 @@ def request_for(theme="editorial", path="/"):
 
 def test_theme_metadata_is_allowlisted_immutable_and_versioned():
     get_theme = import_module("pythoncontent.themes").get_theme
-    for name in ("editorial", "modern"):
+    for name in ("editorial", "modern", "biog"):
         theme = get_theme(name)
         assert theme.id == name
         assert theme.css_path == f"themes/{name}/site.css"
@@ -47,7 +47,7 @@ def test_same_document_and_context_identity_are_preserved_for_both_themes():
     original = deepcopy(story)
     context = {"story": story}
     rendered = []
-    for theme in ("editorial", "modern"):
+    for theme in ("editorial", "modern", "biog"):
         response = renderer.TemplateResponse(request=request_for(theme), name="biography.html", context=context)
         assert response.context["story"] is story
         assert set(response.context) == {"story", "request", "site_theme"}
@@ -85,7 +85,7 @@ def test_shared_fallback_never_loads_another_themes_overrides():
 def test_asset_versions_cover_theme_css_and_shared_behavior():
     themes = import_module("pythoncontent.themes")
     root = Path(themes.__file__).parent
-    for name in ("editorial", "modern"):
+    for name in ("editorial", "modern", "biog"):
         theme = themes.get_theme(name)
         assert (root / "static" / theme.css_path).is_file()
         assert (root / "templates" / "themes" / name / "base.html").is_file()

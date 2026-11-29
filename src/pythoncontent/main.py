@@ -23,6 +23,7 @@ from pythoncontent.themes import get_theme
 from pythoncontent.agent_keys import build_agent_key_store
 from pythoncontent.agent_api import router as agent_router, public_router as agent_public_router
 from pythoncontent.discovery_pages import router as discovery_router
+from pythoncontent.legacy_frontend import router as legacy_frontend_router
 from pythoncontent.public_pages import router as public_router
 from pythoncontent.tenancy import TenantMiddleware, TenantRegistry
 from pythoncontent.page_cache import PageCache, PageCacheMiddleware
@@ -53,10 +54,12 @@ def catalog_context(request: Request, *, mode: str, query: str = "", category: s
     if category is not None and category not in {item.name for item in categories}:
         return catalog_not_found(request,"Category not found")
     prompt = mode == "search" and not query and category is None
-    results = CatalogPage([],0,page,page_size) if prompt else repository.browse(
-        query=query, category=category,
-        page=page, page_size=page_size, sort=sort,
-    )
+    if prompt:
+        results = CatalogPage([],0,page,page_size)
+    elif mode == 'home' and hasattr(repository, 'browse_recent'):
+        results = repository.browse_recent(page_size=page_size)
+    else:
+        results = repository.browse(query=query, category=category, page=page, page_size=page_size, sort=sort)
     if page > results.pages:
         return catalog_not_found(request,"Page not found")
     return {
@@ -71,7 +74,7 @@ def index(request: Request, q: str = Query(default="",max_length=200),
           category: str = Query(default="All",max_length=50)):
     if q.strip() or category != "All":
         return RedirectResponse("/search?"+urlencode({"q":q.strip(),**({"category":category} if category != "All" else {})}),status_code=302)
-    context = catalog_context(request,mode="home",page_size=9)
+    context = catalog_context(request,mode="home",page_size=20 if hasattr(request.state.database, 'browse_recent') else 9)
     context['articles'] = article_previews(request.state.database)
     return templates.TemplateResponse(request=request,name="index.html",context=context)
 
@@ -201,7 +204,7 @@ def create_app(*, tenants=None, site_runtimes=None, environ=None):
     async def database_unavailable(request, error):
         return JSONResponse({'detail':'Site database is unavailable'}, status_code=503)
 
-    for router in (discovery_router, public_router, content_listing_router, editing_router, upload_router,
+    for router in (legacy_frontend_router, discovery_router, public_router, content_listing_router, editing_router, upload_router,
                    content_api_router, agent_router, agent_public_router, media_router):
         application.include_router(router)
     application.mount('/static', StaticFiles(directory=Path(__file__).resolve().parent / 'static'), name='static')
