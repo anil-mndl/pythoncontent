@@ -1,0 +1,4 @@
+# App Platform detects Python from this file. Install only runtime dependencies,
+# constrained to the versions already verified for this project.
+-c requirements.lock.txt
+.

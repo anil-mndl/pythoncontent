@@ -60,6 +60,36 @@ local development when automatic restarts are useful.
 The configured health response is `{"status":"ok","database":"postgres"}`. Port 8001 allows
 the Python API and the Laravel server on port 8000 to run together.
 
+## Deploy to DigitalOcean App Platform
+
+Use this repository's root as the source directory (`/`), rather than `src` or
+`frontend`. The root requirements.txt enables Python detection, constrains the
+runtime dependencies to requirements.lock.txt, and installs the package plus its
+templates and compiled assets. runtime.txt selects Python 3.12.15. Procfile supplies
+one web process, binds all interfaces and uses PORT (8080 by default). One worker
+preserves the existing in-memory cache invalidation behavior.
+
+After committing and pushing these files, retry component detection. Select a
+Web Service with HTTP port 8080. Use this run command if the UI does not populate
+it from Procfile:
+
+```sh
+python -m uvicorn pythoncontent.main:app --host 0.0.0.0 --port ${PORT:-8080} --workers 1
+```
+
+Set PYTHONCONTENT_DATABASE_BACKEND=postgres and the site's BIOG_DB_* connection
+settings in App Platform environment variables. Store passwords and API keys as
+secrets. Configure PYTHONCONTENT_TENANTS with your actual production domains,
+including the assigned ondigitalocean.app hostname. The private local environment
+file is ignored by Git and is not uploaded. Configure only sites whose databases
+are accessible from the deployed service; People currently uses a database on
+this Mac and cannot be deployed using its localhost credentials.
+
+Committed CSS is ready to serve; Node is not required for the Python build. After
+changing templates or styles, rebuild with npm run build --prefix frontend and
+commit the generated CSS before deploying. Deploy one instance while using the
+current process-local page cache.
+
 ## Content storage
 
 Biog uses the original relational `content` table in DigitalOcean `biog-dev`,
