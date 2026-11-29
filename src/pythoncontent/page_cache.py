@@ -205,7 +205,7 @@ def _directives(headers, header_name: bytes):
                 yield directive.strip(), argument.strip().strip(b'"') if separator else b""
 
 
-def _request_bypasses(headers, integrations=DISABLED_INTEGRATIONS) -> bool:
+def request_bypasses_cache(headers, integrations=DISABLED_INTEGRATIONS) -> bool:
     if any(name.lower() in {b"authorization", b"x-api-key"} for name, _ in headers):
         return True
     for name, value in headers:
@@ -267,7 +267,7 @@ class PageCacheMiddleware:
         hosts = [value for name, value in headers if name.lower() == b"host"]
         bypass = (
             cache is None or not cache.enabled or tenant is None or len(hosts) != 1
-            or scope.get("method") != "GET" or _request_bypasses(
+            or scope.get("method") != "GET" or request_bypasses_cache(
                 headers, scope.get('state', {}).get('site_integrations', DISABLED_INTEGRATIONS))
         )
         if bypass:

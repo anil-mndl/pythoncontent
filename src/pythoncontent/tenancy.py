@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 from pythoncontent.site_integrations import DISABLED_INTEGRATIONS
+from pythoncontent.page_cache import request_bypasses_cache
 
 
 def normalize_domain(value: str) -> str:
@@ -168,9 +169,21 @@ class TenantMiddleware:
         registry = getattr(scope["app"].state, "site_runtimes", None)
         if registry is not None:
             runtime = registry.get(tenant.id)
-            # A relational view can reuse its assembled page data during this
-            # request while observing external Laravel edits on the next one.
-            request_view = getattr(runtime.database, "for_request", None)
+            path = scope.get('path', '').rstrip('/')
+            listing = path in {'/api/content', '/api/biographies'}
+            policy_headers = scope.get('headers', ())
+            if listing:
+                # Authentication still runs on every API call; these listings
+                # contain only the same published public catalog. Keep agent
+                # searches fast without caching their authenticated responses.
+                policy_headers = [(key, value) for key, value in policy_headers
+                                  if key.lower() not in {b'authorization', b'x-api-key'}]
+            public_read = scope.get('method') == 'GET' and path != '/health' and (
+                not path.startswith('/api/') or listing) and not request_bypasses_cache(policy_headers, state['site_integrations'])
+            view_name = 'for_public_request' if public_read else 'for_request'
+            request_view = getattr(runtime.database, view_name, None)
+            if request_view is None:
+                request_view = getattr(runtime.database, 'for_request', None)
             state["database"] = request_view() if request_view is not None else runtime.database
             state["agent_keys"] = runtime.agent_keys
             state["theme"] = runtime.theme

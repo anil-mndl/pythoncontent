@@ -18,11 +18,12 @@ from typing import Any
 from sqlalchemy import MetaData, String, Table, delete, func, insert, select, text, update
 from sqlalchemy.orm import Session
 
-from pythoncontent.catalog import CatalogPage, card_payload
 from pythoncontent.content_schema import CONTENT_MODELS, validated_document
 from pythoncontent.content_versions import ContentAlreadyExists, ContentNotFound, ContentPreconditionFailed, document_etag
-from pythoncontent.database import MockDatabase, _validate_alias_path, _validate_kind, _validate_tenant_id, _validated_biography
+from pythoncontent.database import _validate_alias_path, _validate_kind, _validate_tenant_id, _validated_biography
 from pythoncontent.legacy_documents import convert_legacy
+from pythoncontent.public_catalog import PublicCatalog
+from pythoncontent.read_cache import PublicReadCache
 
 _TABLES = ('content', 'version', 'attribute', 'attributekey', 'image', 'tag', 'content_tag')
 _META = '__pythoncontent_v1__'
@@ -46,7 +47,7 @@ class LegacyPostgresDatabase:
 
     backend = 'postgres'
 
-    def __init__(self, session_factory: Callable[[], Session], tenant_id='default', table_prefix=''):
+    def __init__(self, session_factory: Callable[[], Session], tenant_id='default', table_prefix='', read_cache=None):
         _validate_tenant_id(tenant_id)
         if not isinstance(table_prefix, str) or (table_prefix and re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]{0,49}', table_prefix) is None):
             raise ValueError('Table prefix must be empty or a safe identifier of at most 50 characters')
@@ -58,12 +59,15 @@ class LegacyPostgresDatabase:
         self._reflection_lock = RLock()
         self._request_scope = False
         self._request_projection = None
+        self._public_request = False
+        self._public_cache = read_cache if read_cache is not None else PublicReadCache()
 
     def for_tenant(self, tenant_id):
         _validate_tenant_id(tenant_id)
         if tenant_id == self.tenant_id:
             return self
-        view = type(self)(self.session_factory, tenant_id=tenant_id, table_prefix=self.table_prefix)
+        view = type(self)(self.session_factory, tenant_id=tenant_id, table_prefix=self.table_prefix,
+                          read_cache=self._public_cache.empty_copy())
         view._tables = self._tables
         view._schema_state = self._schema_state
         view._reflection_lock = self._reflection_lock
@@ -71,21 +75,41 @@ class LegacyPostgresDatabase:
 
     def for_request(self):
         """Reuse one projection within a request; every new request reads source."""
-        view = type(self)(self.session_factory, tenant_id=self.tenant_id, table_prefix=self.table_prefix)
+        view = type(self)(self.session_factory, tenant_id=self.tenant_id, table_prefix=self.table_prefix,
+                          read_cache=self._public_cache)
         view._tables = self._tables
         view._schema_state = self._schema_state
         view._reflection_lock = self._reflection_lock
         view._request_scope = True
         return view
 
+    def for_public_request(self):
+        view = self.for_request()
+        view._public_request = True
+        return view
+
+    def warm_public_cache(self):
+        if self._public_cache.warmup and self._public_cache.ttl_seconds > 0:
+            self._public_cache.get(self._load_snapshot)
+
+    def close_public_cache(self):
+        self._public_cache.close()
+
+    def _invalidate_public_reads(self):
+        self._request_projection = None
+        self._public_cache.invalidate()
+
+    def _load_snapshot(self):
+        with self.session_factory() as session:
+            return PublicCatalog(self._project(self._read(session)))
+
     def _snapshot(self):
         if self._request_scope and self._request_projection is not None:
-            return deepcopy(self._request_projection)
-        with self.session_factory() as session:
-            result = self._project(self._read(session))
+            return self._request_projection
+        result = self._public_cache.get(self._load_snapshot) if self._public_request else self._load_snapshot()
         if self._request_scope:
             self._request_projection = result
-        return deepcopy(result)
+        return result
 
     def _reflect(self, session):
         with self._reflection_lock:
@@ -183,7 +207,9 @@ class LegacyPostgresDatabase:
                 except (TypeError, ValueError, KeyError):
                     # A malformed optional presentation row never hides native text.
                     continue
-            result.append((native['id'], validated_document(document)))
+            # Conversion validates every record; each applied override was also
+            # validated above. Revalidating the entire catalog adds no safety.
+            result.append((native['id'], document))
         return result, conversion.aliases
 
     def ping(self):
@@ -194,23 +220,18 @@ class LegacyPostgresDatabase:
     def list_content(self, kind=None):
         if kind is not None:
             _validate_kind(kind)
-        documents, _ = self._snapshot()
-        return [document for _, document in documents if kind is None or document['kind'] == kind]
+        return self._snapshot().list_content(kind)
 
     def get_content(self, kind, slug):
         _validate_kind(kind)
-        return next((document for document in self.list_content(kind) if document['slug'] == slug), None)
+        return self._snapshot().get_content(kind, slug)
 
     def get_alias(self, path):
         _validate_alias_path(path)
-        _, aliases = self._snapshot()
-        return next(({key: alias[key] for key in ('kind', 'slug')} for alias in aliases if alias['path'] == path), None)
+        return self._snapshot().get_alias(path)
 
     def _catalog(self):
-        view = MockDatabase(tenant_id=self.tenant_id)
-        # The in-memory helper supplies the same catalog validation/sort semantics.
-        view.documents = {index: document for index, document in enumerate(self.list_content())}
-        return view
+        return self._snapshot()
 
     def category_counts(self):
         return self._catalog().category_counts()
@@ -218,10 +239,8 @@ class LegacyPostgresDatabase:
     def browse(self, **options):
         return self._catalog().browse(**options)
 
-    def browse_recent(self, *, page_size=20) -> CatalogPage:
-        documents, _ = self._snapshot()
-        biographies = [document for _, document in reversed(documents) if document['kind'] == 'biography']
-        return CatalogPage([card_payload(document) for document in biographies[:page_size]], len(biographies), 1, page_size)
+    def browse_recent(self, *, page_size=20):
+        return self._snapshot().browse_recent(page_size=page_size)
 
     def list_content_summaries(self, kind=None, query='', page=1, page_size=20):
         return self._catalog().list_content_summaries(kind, query, page, page_size)
@@ -356,8 +375,8 @@ class LegacyPostgresDatabase:
                     self._write(session, payload)
                     identities.add(identity)
                     count += 1
-                self._request_projection = None
-                return count
+        self._invalidate_public_reads()
+        return count
 
     def create_content(self, data):
         payload = validated_document(data)
@@ -393,7 +412,7 @@ class LegacyPostgresDatabase:
             if document_etag(current) != expected_etag:
                 raise ContentPreconditionFailed(slug)
             self._write(session, payload, identifier)
-        self._request_projection = None
+        self._invalidate_public_reads()
         return deepcopy(payload)
 
     def replace(self, slug, data, expected_etag):
@@ -408,7 +427,7 @@ class LegacyPostgresDatabase:
             if document_etag(current) != expected_etag:
                 raise ContentPreconditionFailed(slug)
             self._update(session, 'content', identifier, published=0, deleted_at=datetime.now())
-        self._request_projection = None
+        self._invalidate_public_reads()
 
     def save(self, data):
         payload = validated_document(data)
@@ -418,4 +437,4 @@ class LegacyPostgresDatabase:
             projected, _ = self._project(self._read(session))
             identifier = next((id_ for id_, doc in projected if (doc['kind'], doc['slug']) == (payload['kind'], payload['slug'])), None)
             self._write(session, payload, identifier)
-        self._request_projection = None
+        self._invalidate_public_reads()

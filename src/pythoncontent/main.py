@@ -178,6 +178,16 @@ def create_app(*, tenants=None, site_runtimes=None, environ=None):
     @asynccontextmanager
     async def lifespan(application):
         try:
+            warm_public = getattr(site_runtimes, 'warm_public_caches', None)
+            if warm_public is not None:
+                # Pay the one-time relational conversion before readiness,
+                # instead of making the first visitor rebuild every biography.
+                warming = asyncio.create_task(asyncio.to_thread(warm_public))
+                try:
+                    await asyncio.shield(warming)
+                except asyncio.CancelledError:
+                    await asyncio.gather(warming, return_exceptions=True)
+                    raise
             yield
         finally:
             tasks = tuple(getattr(application.state, 'page_cache_tasks', ()))

@@ -168,6 +168,21 @@ def test_shutdown_attempts_every_engine_even_when_one_dispose_fails(monkeypatch)
     assert 'private-password' not in str(error.value)
 
 
+def test_public_warmup_keeps_other_domains_available_when_one_database_fails():
+    from types import SimpleNamespace
+    from pythoncontent.site_runtime import SiteRuntime, SiteRuntimeRegistry
+    fixtures = build(env={'DATABASE_BACKEND':'mock'})
+    warmed = []
+    def fail():
+        raise RuntimeError('private-password')
+    registry = SiteRuntimeRegistry({
+        'default':SiteRuntime(fixtures.get('default').tenant, SimpleNamespace(warm_public_cache=fail), None),
+        'people':SiteRuntime(fixtures.get('people').tenant, SimpleNamespace(warm_public_cache=lambda:warmed.append('people')), None),
+    })
+    registry.warm_public_caches()
+    assert warmed == ['people']
+
+
 def test_unconfigured_multiple_sites_cannot_implicitly_use_mock_storage():
     tenants = TenantRegistry(tuple(tenant.model_copy(update={'database_env_prefix': None})
                                    for tenant in sites().tenants))

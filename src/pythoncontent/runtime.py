@@ -67,10 +67,12 @@ def create_runtime(environ: Mapping[str, str] | None = None) -> DatabaseRuntime:
         return DatabaseRuntime(MockDatabase(documents={**sample_documents(), **sample_type_documents()}))
     table_prefix = validate_table_prefix(env.get('DB_TABLE_PREFIX', ''))
     from pythoncontent.legacy_database import LegacyPostgresDatabase
+    from pythoncontent.read_cache import PublicReadCache
 
+    read_cache = PublicReadCache.from_environment(env)
     engine = create_engine(get_database_url(env), pool_pre_ping=True, pool_size=5, max_overflow=5,
                            connect_args={'connect_timeout': 10, 'application_name': 'pythoncontent'})
-    return DatabaseRuntime(LegacyPostgresDatabase(sessionmaker(bind=engine), table_prefix=table_prefix), engine)
+    return DatabaseRuntime(LegacyPostgresDatabase(sessionmaker(bind=engine), table_prefix=table_prefix, read_cache=read_cache), engine)
 
 
 def initialize_schema(engine: Engine, table_prefix: str = '') -> None:

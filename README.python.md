@@ -257,6 +257,34 @@ and [publisher cookie reference](https://support.google.com/admanager/answer/153
 
 ## In-memory page cache
 
+Public PostgreSQL pages and search/list APIs also share a prepared, per-site catalog
+in memory. Startup warms it before readiness, so a new search query does not read
+and rebuild every biography. The catalog prepares search text, sorting, cards,
+category counts, aliases and identity lookups once; handlers copy only the records
+they return. No database index or schema change is required.
+
+```dotenv
+CONTENT_CACHE_TTL_SECONDS=300
+CONTENT_CACHE_STALE_SECONDS=86400
+CONTENT_CACHE_WARMUP=true
+```
+
+After five minutes, a public read can serve the existing catalog while one worker
+refreshes it. The one-day stale limit keeps low-traffic sites fast after idle periods
+and limits fallback when a database is unavailable. Failed refreshes back off for
+30 seconds. Each database owns its cache and refresh worker; one site's warmup
+failure cannot prevent another site from starting. Shutdown drains database work
+before disposing its pool. Set the content TTL to zero to disable shared data, or
+warmup to false to load it lazily on the first public request.
+
+Committed API writes invalidate the shared data snapshot immediately, alongside
+the targeted HTML invalidation below. Editing API detail reads and transactional
+ETag checks continue reading current database rows. Search/list APIs still perform
+authentication on every call; only their published catalog data is shared, not
+their authenticated JSON responses. Explicit cache-bypass requests read fresh
+data. Native Laravel/SQL changes appear after data refresh; already rendered HTML
+keeps its independent lifetime described below.
+
 Public HTML pages are rendered once and stored as complete response bytes and
 headers in process memory. Matching requests return that response without running
 the page handler or querying its content. Cache keys include tenant, scheme, exact

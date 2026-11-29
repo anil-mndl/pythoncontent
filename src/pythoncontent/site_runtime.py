@@ -3,6 +3,7 @@
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 import os
+import logging
 from types import MappingProxyType
 
 from sqlalchemy import Engine
@@ -14,6 +15,8 @@ from pythoncontent.legacy_schema import validate_table_prefix
 from pythoncontent.mock_data import sample_documents, sample_type_documents
 from pythoncontent.runtime import create_runtime, get_database_url
 from pythoncontent.tenancy import Tenant, TenantRegistry
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -37,6 +40,7 @@ def _site_environment(tenant: Tenant, env: Mapping[str, str], legacy: bool) -> d
     prefix = tenant.database_env_prefix
     result = {'DATABASE_BACKEND': 'postgres',
               'DB_TABLE_PREFIX': env.get(f'{prefix}_DB_TABLE_PREFIX', '')}
+    result.update({key:value for key, value in env.items() if key.startswith('CONTENT_CACHE_')})
     url_key = f'{prefix}_DATABASE_URL'
     fields = {'HOST': 'HOST', 'PORT': 'PORT', 'NAME': 'DB', 'USER': 'USER',
               'PASSWORD': 'PASSWORD', 'SSLMODE': 'SSLMODE'}
@@ -140,10 +144,27 @@ class SiteRuntimeRegistry:
     def get(self, site_id: str) -> SiteRuntime:
         return self._sites[site_id]
 
+    def warm_public_caches(self) -> None:
+        for site in self._sites.values():
+            warm = getattr(site.database, 'warm_public_cache', None)
+            if warm is not None:
+                try:
+                    warm()
+                except Exception as error:
+                    # An unavailable site's pool must not prevent other domains
+                    # from starting. Requests/health retain their normal errors.
+                    logger.warning('Public content warmup failed for site %s (%s)', site.tenant.id, type(error).__name__)
+
     def close(self) -> None:
         """Attempt to dispose every pool, even if one driver fails during cleanup."""
         failed = False
         for site in self._sites.values():
+            close_cache = getattr(site.database, 'close_public_cache', None)
+            if close_cache is not None:
+                try:
+                    close_cache()
+                except Exception:
+                    failed = True
             if site.engine is not None:
                 try:
                     site.engine.dispose()
