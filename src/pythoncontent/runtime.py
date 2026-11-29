@@ -39,7 +39,7 @@ def get_database_url(environ: Mapping[str, str] | None = None) -> URL:
         url = URL.create('postgresql+psycopg', username=env['PGSQL_USER'], password=env['PGSQL_PASSWORD'],
                          host=env['PGSQL_HOST'], port=port, database=env['PGSQL_DB'])
     else:
-        raw_url = env.get('PYTHONCONTENT_DATABASE_URL')
+        raw_url = env.get('DATABASE_URL')
         if not raw_url:
             raise ValueError('PostgreSQL database configuration is required')
         try:
@@ -59,13 +59,13 @@ def get_database_url(environ: Mapping[str, str] | None = None) -> URL:
 def create_runtime(environ: Mapping[str, str] | None = None) -> DatabaseRuntime:
     """Construct a repository; connecting and applying schema are explicit operations."""
     env = os.environ if environ is None else environ
-    backend = env.get('PYTHONCONTENT_DATABASE_BACKEND', '').strip().lower()
+    backend = env.get('DATABASE_BACKEND', '').strip().lower()
     if backend not in {'', 'mock', 'postgres'}:
         raise ValueError('Database backend must be mock or postgres')
-    configured = any(key in env for key in _PGSQL_KEYS) or bool(env.get('PYTHONCONTENT_DATABASE_URL'))
+    configured = any(key in env for key in _PGSQL_KEYS) or bool(env.get('DATABASE_URL'))
     if backend == 'mock' or (not backend and not configured):
         return DatabaseRuntime(MockDatabase(documents={**sample_documents(), **sample_type_documents()}))
-    table_prefix = validate_table_prefix(env.get('PYTHONCONTENT_DB_TABLE_PREFIX', ''))
+    table_prefix = validate_table_prefix(env.get('DB_TABLE_PREFIX', ''))
     from pythoncontent.legacy_database import LegacyPostgresDatabase
 
     engine = create_engine(get_database_url(env), pool_pre_ping=True, pool_size=5, max_overflow=5,

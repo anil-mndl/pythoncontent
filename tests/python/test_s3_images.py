@@ -57,7 +57,7 @@ def service(client=None, **settings):
 def test_defaults_and_environment_aliases(monkeypatch):
     module = backend_module()
     for name in list(__import__("os").environ):
-        if name.startswith(("PYTHONCONTENT_S3_", "AWS_")):
+        if name.startswith(("S3_", "AWS_")):
             monkeypatch.delenv(name)
     defaults = module.S3Settings.from_environment()
     assert defaults.bucket is None
@@ -73,10 +73,10 @@ def test_defaults_and_environment_aliases(monkeypatch):
     assert legacy.access_key_id == "sensitive-key"
     assert legacy.secret_access_key == "sensitive-secret"
     assert "sensitive" not in repr(legacy)
-    monkeypatch.setenv("PYTHONCONTENT_S3_BUCKET", "new.bucket")
-    monkeypatch.setenv("PYTHONCONTENT_S3_REGION", "ap-south-1")
-    monkeypatch.setenv("PYTHONCONTENT_S3_MAX_UPLOAD_BYTES", "1000")
-    monkeypatch.setenv("PYTHONCONTENT_S3_MAX_PIXELS", "2000")
+    monkeypatch.setenv("S3_BUCKET", "new.bucket")
+    monkeypatch.setenv("S3_REGION", "ap-south-1")
+    monkeypatch.setenv("S3_MAX_UPLOAD_BYTES", "1000")
+    monkeypatch.setenv("S3_MAX_PIXELS", "2000")
     explicit = module.S3Settings.from_environment()
     assert (explicit.bucket, explicit.region) == ("new.bucket", "ap-south-1")
     assert (explicit.max_upload_bytes, explicit.max_pixels) == (1000, 2000)
@@ -318,7 +318,7 @@ def test_environment_configuration_does_not_read_files(monkeypatch):
     def forbidden(*args, **kwargs):
         raise AssertionError("S3 settings must not load legacy environment files")
     monkeypatch.setattr("builtins.open", forbidden)
-    monkeypatch.setenv("PYTHONCONTENT_S3_BUCKET", "images.example")
+    monkeypatch.setenv("S3_BUCKET", "images.example")
     assert module.S3Settings.from_environment().bucket == "images.example"
 
 
@@ -344,6 +344,6 @@ def test_cdn_delivery_needs_no_bucket_or_credentials(monkeypatch):
 
 
 def test_retired_url_signing_environment_is_ignored(monkeypatch):
-    monkeypatch.setenv('PYTHONCONTENT_S3_SIGNED_URL_TTL_SECONDS','invalid')
+    monkeypatch.setenv('S3_SIGNED_URL_TTL_SECONDS','invalid')
     settings = backend_module().S3Settings.from_environment()
     assert not hasattr(settings,'signed_url_ttl_seconds')

@@ -17,8 +17,8 @@ from pythoncontent.tenancy import TenantRegistry
 @pytest.fixture
 def sites(monkeypatch):
     from pythoncontent import main
-    monkeypatch.setenv('PYTHONCONTENT_API_KEY', 'owner-a')
-    monkeypatch.setenv('PYTHONCONTENT_API_KEY_PEOPLE', 'owner-b')
+    monkeypatch.setenv('API_KEY', 'owner-a')
+    monkeypatch.setenv('API_KEY_PEOPLE', 'owner-b')
     tenants = TenantRegistry.from_json('[{"id":"default","name":"Site A","domains":["a.example","alias-a.example"]},'
         '{"id":"people","name":"Site B","domains":["b.example"]}]')
     source = next(item for item in sample_documents().values() if item['slug']=='elon-musk')
@@ -118,8 +118,8 @@ def test_theme_identity_is_part_of_page_cache_key(sites):
 
 def test_owner_auth_uses_validated_startup_values_not_mutable_process_environment(sites,monkeypatch):
     client, app, entries = sites
-    monkeypatch.setenv('PYTHONCONTENT_API_KEY', 'a-shared-process-secret')
-    monkeypatch.setenv('PYTHONCONTENT_API_KEY_PEOPLE', 'a-shared-process-secret')
+    monkeypatch.setenv('API_KEY', 'a-shared-process-secret')
+    monkeypatch.setenv('API_KEY_PEOPLE', 'a-shared-process-secret')
     assert client.get('/api/agent-keys',headers=headers('a.example','owner-a')).status_code==200
     assert client.get('/api/agent-keys',headers=headers('b.example','owner-b')).status_code==200
     assert client.get('/api/agent-keys',headers=headers('a.example','a-shared-process-secret')).status_code==401
@@ -130,8 +130,8 @@ def test_explicit_application_settings_bind_owner_keys(sites):
     _, app, entries = sites
     registry=SimpleNamespace(get=lambda site_id:entries[site_id],close=lambda:None)
     isolated=create_app(tenants=app.state.tenants,site_runtimes=registry,environ={
-        'PYTHONCONTENT_DATABASE_BACKEND':'mock','PYTHONCONTENT_API_KEY':'configured-a',
-        'PYTHONCONTENT_API_KEY_PEOPLE':'configured-b'})
+        'DATABASE_BACKEND':'mock','API_KEY':'configured-a',
+        'API_KEY_PEOPLE':'configured-b'})
     with TestClient(isolated) as client:
         assert client.get('/api/agent-keys',headers=headers('a.example','configured-a')).status_code==200
         assert client.get('/api/agent-keys',headers=headers('a.example','owner-a')).status_code==401

@@ -153,14 +153,14 @@ def create_app(*, tenants=None, site_runtimes=None, environ=None):
     """Build an application with immutable site services, never switch globals."""
     env = dict(os.environ if environ is None else environ)
     if tenants is None:
-        value = env.get('PYTHONCONTENT_TENANTS', '').strip()
+        value = env.get('TENANTS', '').strip()
         tenants = TenantRegistry.from_json(value) if value else TenantRegistry.from_json(
             '[{"id":"default","name":"pythoncontent","domains":["localhost","127.0.0.1","::1","testserver"]}]')
     legacy_runtime = None
     if site_runtimes is None:
         # Keep the explicitly selected legacy mock harness usable. Real sites
         # always resolve their own startup-owned database/key-store binding.
-        if env.get('PYTHONCONTENT_DATABASE_BACKEND') == 'mock' and all(
+        if env.get('DATABASE_BACKEND') == 'mock' and all(
                 tenant.database_env_prefix is None for tenant in tenants.tenants):
             legacy_runtime = create_runtime(env)
         else:

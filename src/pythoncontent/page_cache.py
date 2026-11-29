@@ -64,7 +64,7 @@ class PageCache:
             ("max_bytes", "MAX_BYTES", str(64 * 1024**2), int),
             ("max_page_bytes", "MAX_PAGE_BYTES", str(2 * 1024**2), int),
         ):
-            variable = "PYTHONCONTENT_PAGE_CACHE_" + suffix
+            variable = "PAGE_CACHE_" + suffix
             try:
                 value = converter(os.environ.get(variable, default))
                 if field == "ttl_seconds":

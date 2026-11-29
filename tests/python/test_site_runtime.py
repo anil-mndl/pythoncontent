@@ -16,7 +16,7 @@ from test_site_configuration import build, environment, sites
 
 
 def test_mock_sites_have_independent_storage_and_agent_keys():
-    registry = build(env={'PYTHONCONTENT_DATABASE_BACKEND': 'mock'})
+    registry = build(env={'DATABASE_BACKEND': 'mock'})
     first, second = registry.get('default'), registry.get('people')
     assert len(first.database.list_content()) == 9
     assert second.database.list_content() == []
@@ -83,7 +83,7 @@ def test_namespaced_url_keeps_reserved_password_and_does_not_use_global_credenti
 def test_legacy_single_default_configuration_preserves_storage_partition(monkeypatch):
     monkeypatch.setattr(runtime, 'create_engine', lambda *_args, **_kwargs: create_engine('sqlite://'))
     tenants = TenantRegistry((Tenant(id='default', name='Biog', domains=('biog.example',)),))
-    registry = build(tenants, {'PYTHONCONTENT_DATABASE_URL': 'postgresql://user:password@localhost/old'})
+    registry = build(tenants, {'DATABASE_URL': 'postgresql://user:password@localhost/old'})
     assert registry.get('default').database.tenant_id == 'default'
     registry.close()
 
@@ -119,7 +119,7 @@ def test_factory_failure_disposes_already_created_pools_and_sanitizes_error(monk
 def test_middleware_binds_fixed_site_services_without_global_mutation():
     app = FastAPI()
     app.state.tenants = sites()
-    app.state.site_runtimes = build(env={'PYTHONCONTENT_DATABASE_BACKEND': 'mock'})
+    app.state.site_runtimes = build(env={'DATABASE_BACKEND': 'mock'})
     app.state.database = object()  # Selecting a site must never touch this legacy field.
     app.add_middleware(TenantMiddleware)
     @app.get('/')
@@ -140,7 +140,7 @@ def test_middleware_binds_fixed_site_services_without_global_mutation():
 
 def test_registry_mapping_is_readonly_and_copied_from_the_callers_mapping():
     from pythoncontent.site_runtime import SiteRuntimeRegistry
-    first = build(env={'PYTHONCONTENT_DATABASE_BACKEND': 'mock'}).get('default')
+    first = build(env={'DATABASE_BACKEND': 'mock'}).get('default')
     mapping = {'default': first}
     registry = SiteRuntimeRegistry(mapping)
     mapping.clear()
@@ -151,7 +151,7 @@ def test_registry_mapping_is_readonly_and_copied_from_the_callers_mapping():
 
 def test_shutdown_attempts_every_engine_even_when_one_dispose_fails(monkeypatch):
     from pythoncontent.site_runtime import SiteRuntime, SiteRuntimeRegistry
-    fixtures = build(env={'PYTHONCONTENT_DATABASE_BACKEND': 'mock'})
+    fixtures = build(env={'DATABASE_BACKEND': 'mock'})
     disposed = []
     class Engine:
         def __init__(self, identifier):
@@ -173,7 +173,7 @@ def test_unconfigured_multiple_sites_cannot_implicitly_use_mock_storage():
                                    for tenant in sites().tenants))
     with pytest.raises(ValueError, match='database environment prefix'):
         build(tenants, {})
-    explicit_mock = build(tenants, {'PYTHONCONTENT_DATABASE_BACKEND': 'mock'})
+    explicit_mock = build(tenants, {'DATABASE_BACKEND': 'mock'})
     assert explicit_mock.get('default').database.backend == 'mock'
     assert explicit_mock.get('people').database.backend == 'mock'
 
@@ -193,7 +193,7 @@ def test_each_site_uses_its_prefix_with_url_credentials(monkeypatch):
     tenants = TenantRegistry((sites().tenants[0],))
     registry = build(tenants, {'BIOG_DATABASE_URL': 'postgresql://biog:password@localhost/biog',
                              'BIOG_DB_TABLE_PREFIX': 'biog_legacy__',
-                             'PYTHONCONTENT_DB_TABLE_PREFIX': 'ignored_'})
+                             'DB_TABLE_PREFIX': 'ignored_'})
     assert registry.get('default').database.table_prefix == 'biog_legacy__'
     registry.close()
 

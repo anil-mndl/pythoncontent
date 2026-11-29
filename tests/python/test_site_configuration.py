@@ -14,8 +14,8 @@ def sites():
 
 
 def environment():
-    env = {'PYTHONCONTENT_DATABASE_BACKEND': 'postgres', 'PYTHONCONTENT_API_KEY': 'owner-secret-biog',
-           'PYTHONCONTENT_API_KEY_PEOPLE': 'owner-secret-people'}
+    env = {'DATABASE_BACKEND': 'postgres', 'API_KEY': 'owner-secret-biog',
+           'API_KEY_PEOPLE': 'owner-secret-people'}
     for prefix, database, user in [('BIOG', 'biog', 'biog_app'), ('PEOPLE', 'people', 'people_app')]:
         env.update({f'{prefix}_DB_HOST': 'cluster.example', f'{prefix}_DB_PORT': '25060',
                     f'{prefix}_DB_NAME': database, f'{prefix}_DB_USER': user,
@@ -99,11 +99,11 @@ def test_explicit_sites_require_distinct_database_login_and_owner_credentials(mu
     elif mutation == 'same_login':
         env['PEOPLE_DB_USER'] = env['BIOG_DB_USER']
     elif mutation == 'same_owner':
-        env['PYTHONCONTENT_API_KEY_PEOPLE'] = env['PYTHONCONTENT_API_KEY']
+        env['API_KEY_PEOPLE'] = env['API_KEY']
     elif mutation == 'missing_owner':
-        del env['PYTHONCONTENT_API_KEY_PEOPLE']
+        del env['API_KEY_PEOPLE']
     else:
-        env['PYTHONCONTENT_API_KEY_PEOPLE'] = ' \t'
+        env['API_KEY_PEOPLE'] = ' \t'
     with pytest.raises(ValueError) as error:
         build(env=env)
     assert 'owner-secret' not in str(error.value)
@@ -112,7 +112,7 @@ def test_explicit_sites_require_distinct_database_login_and_owner_credentials(mu
 
 def test_global_credentials_are_never_fallback_for_a_second_site():
     tenants = TenantRegistry(tuple(tenant.model_copy(update={'database_env_prefix': None}) for tenant in sites().tenants))
-    env = {'PYTHONCONTENT_DATABASE_BACKEND': 'postgres', 'PGSQL_DB': 'biog', 'PGSQL_USER': 'user',
+    env = {'DATABASE_BACKEND': 'postgres', 'PGSQL_DB': 'biog', 'PGSQL_USER': 'user',
            'PGSQL_PASSWORD': 'private-password', 'PGSQL_HOST': 'localhost', 'PGSQL_PORT': '5432'}
     with pytest.raises(ValueError):
         build(tenants, env)
@@ -121,13 +121,13 @@ def test_global_credentials_are_never_fallback_for_a_second_site():
 def test_global_credentials_are_only_compatible_with_single_default_site():
     tenants = TenantRegistry((Tenant(id='people', name='People', domains=('people.example',)),))
     with pytest.raises(ValueError):
-        build(tenants, {'PYTHONCONTENT_DATABASE_BACKEND': 'postgres',
-                        'PYTHONCONTENT_DATABASE_URL': 'postgresql://user:private-password@localhost/biog'})
+        build(tenants, {'DATABASE_BACKEND': 'postgres',
+                        'DATABASE_URL': 'postgresql://user:private-password@localhost/biog'})
 
 
 def test_owner_key_values_are_compared_after_authentication_normalization():
     env = environment()
-    env['PYTHONCONTENT_API_KEY_PEOPLE'] = '  ' + env['PYTHONCONTENT_API_KEY'] + '  '
+    env['API_KEY_PEOPLE'] = '  ' + env['API_KEY'] + '  '
     with pytest.raises(ValueError):
         build(env=env)
 

@@ -101,14 +101,14 @@ class S3Settings:
                 raise ValueError(f"Invalid {name} configuration") from None
 
         return cls(
-            bucket=setting("PYTHONCONTENT_S3_BUCKET", "AWS_BUCKET"),
-            region=setting("PYTHONCONTENT_S3_REGION", "AWS_REGION", "AWS_DEFAULT_REGION", default="us-east-1"),
-            public_base_url=setting("PYTHONCONTENT_S3_PUBLIC_BASE_URL"),
-            max_upload_bytes=positive_integer("PYTHONCONTENT_S3_MAX_UPLOAD_BYTES", 8 * 1024**2),
-            max_pixels=positive_integer("PYTHONCONTENT_S3_MAX_PIXELS", 20_000_000),
-            access_key_id=setting("PYTHONCONTENT_S3_ACCESS_KEY_ID", "AWS_ACCESS_KEY_ID", "AWS_KEY"),
-            secret_access_key=setting("PYTHONCONTENT_S3_SECRET_ACCESS_KEY", "AWS_SECRET_ACCESS_KEY", "AWS_SECRET"),
-            session_token=setting("PYTHONCONTENT_S3_SESSION_TOKEN", "AWS_SESSION_TOKEN"),
+            bucket=setting("S3_BUCKET", "AWS_BUCKET"),
+            region=setting("S3_REGION", "AWS_REGION", "AWS_DEFAULT_REGION", default="us-east-1"),
+            public_base_url=setting("S3_PUBLIC_BASE_URL"),
+            max_upload_bytes=positive_integer("S3_MAX_UPLOAD_BYTES", 8 * 1024**2),
+            max_pixels=positive_integer("S3_MAX_PIXELS", 20_000_000),
+            access_key_id=setting("S3_ACCESS_KEY_ID", "AWS_ACCESS_KEY_ID", "AWS_KEY"),
+            secret_access_key=setting("S3_SECRET_ACCESS_KEY", "AWS_SECRET_ACCESS_KEY", "AWS_SECRET"),
+            session_token=setting("S3_SESSION_TOKEN", "AWS_SESSION_TOKEN"),
         )
 
 

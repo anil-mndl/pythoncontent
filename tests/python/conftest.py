@@ -3,8 +3,8 @@ import os
 import pytest
 
 # Tests must never select credentials from the developer's live environment.
-os.environ['PYTHONCONTENT_DATABASE_BACKEND'] = 'mock'
-os.environ['PYTHONCONTENT_TENANTS'] = ''
+os.environ['DATABASE_BACKEND'] = 'mock'
+os.environ['TENANTS'] = ''
 
 from pythoncontent.main import app
 

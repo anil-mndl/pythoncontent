@@ -13,7 +13,7 @@ AUTH={'X-API-Key':'test-edit-key'}
 
 @pytest.fixture
 def client(monkeypatch):
-    monkeypatch.setenv('PYTHONCONTENT_API_KEY','test-edit-key')
+    monkeypatch.setenv('API_KEY','test-edit-key')
     monkeypatch.setattr(app.state,'database',MockDatabase(documents=sample_documents()))
     with TestClient(app) as client:
         yield client
@@ -45,7 +45,7 @@ def test_edit_requires_api_key(client):
 
 def test_missing_server_key_disables_edits(client,monkeypatch):
     for value in ('','   '):
-        monkeypatch.setenv('PYTHONCONTENT_API_KEY',value)
+        monkeypatch.setenv('API_KEY',value)
         assert client.patch(PATH,json={'intro':'New intro'},headers=AUTH).status_code==503
 
 

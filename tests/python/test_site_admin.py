@@ -187,8 +187,8 @@ def test_real_registry_helper_imports_site_runtime_factory(monkeypatch):
 def test_cli_status_uses_real_factory_with_mock_environment(monkeypatch, capsys):
     admin = module()
     monkeypatch.setattr(admin, 'load_environment', lambda: None)
-    monkeypatch.setenv('PYTHONCONTENT_DATABASE_BACKEND', 'mock')
-    monkeypatch.setenv('PYTHONCONTENT_TENANTS', '[{"id":"people","name":"People","domains":["people.test"]}]')
+    monkeypatch.setenv('DATABASE_BACKEND', 'mock')
+    monkeypatch.setenv('TENANTS', '[{"id":"people","name":"People","domains":["people.test"]}]')
     assert admin.main(['--site', 'people', 'status']) == 0
     assert json.loads(capsys.readouterr().out) == {
         'site': 'people', 'backend': 'mock', 'theme': 'editorial',

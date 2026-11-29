@@ -161,7 +161,7 @@ def test_invalid_constructor_settings_fail(field, value):
 
 def test_environment_configuration(monkeypatch):
     for suffix, value in [("TTL_SECONDS", "1.5"), ("MAX_ENTRIES", "2"), ("MAX_BYTES", "20"), ("MAX_PAGE_BYTES", "10")]:
-        monkeypatch.setenv("PYTHONCONTENT_PAGE_CACHE_" + suffix, value)
+        monkeypatch.setenv("PAGE_CACHE_" + suffix, value)
     cache = PageCache.from_environment()
     assert cache.ttl_seconds == 1.5
     assert cache.max_entries == 2
@@ -174,8 +174,8 @@ def test_environment_configuration(monkeypatch):
     ("MAX_ENTRIES", "0"), ("MAX_BYTES", "2.5"), ("MAX_PAGE_BYTES", "no"),
 ])
 def test_invalid_environment_configuration(monkeypatch, suffix, value):
-    monkeypatch.setenv("PYTHONCONTENT_PAGE_CACHE_" + suffix, value)
-    with pytest.raises(ValueError, match="PYTHONCONTENT_PAGE_CACHE_" + suffix):
+    monkeypatch.setenv("PAGE_CACHE_" + suffix, value)
+    with pytest.raises(ValueError, match="PAGE_CACHE_" + suffix):
         PageCache.from_environment()
 
 

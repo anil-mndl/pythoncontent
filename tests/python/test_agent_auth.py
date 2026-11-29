@@ -90,8 +90,8 @@ def agent_client(monkeypatch):
     def protected(request: Request):
         return {'tenant_id': request.state.agent_principal.tenant_id}
 
-    monkeypatch.setenv('PYTHONCONTENT_API_KEY_ALPHA', 'alpha-owner')
-    monkeypatch.setenv('PYTHONCONTENT_API_KEY_BETA', 'beta-owner')
+    monkeypatch.setenv('API_KEY_ALPHA', 'alpha-owner')
+    monkeypatch.setenv('API_KEY_BETA', 'beta-owner')
     with TestClient(app, base_url='http://alpha.test') as client:
         yield client, app.state.agent_keys
 
@@ -142,7 +142,7 @@ def test_content_auth_enforces_method_scopes_and_tenant(agent_client):
 def test_agent_keys_work_without_owner_configuration_and_bad_legacy_keys_skip_store(agent_client, monkeypatch):
     client, store = agent_client
     issued = store.issue('alpha', 'Reader', ['content:read'])
-    monkeypatch.delenv('PYTHONCONTENT_API_KEY_ALPHA')
+    monkeypatch.delenv('API_KEY_ALPHA')
     assert client.get('/protected', headers={'X-API-Key': issued.secret}).status_code == 200
     assert client.get('/protected').status_code == 503
     monkeypatch.setattr(store, 'authenticate', lambda *_: pytest.fail('Malformed keys must not query storage'))

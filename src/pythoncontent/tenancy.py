@@ -75,7 +75,7 @@ class Tenant(BaseModel):
     def key_variable(cls, data):
         if isinstance(data, dict) and "api_key_env" not in data and isinstance(data.get("id"), str):
             tenant_id = data["id"]
-            key_env = "PYTHONCONTENT_API_KEY" if tenant_id == "default" else "PYTHONCONTENT_API_KEY_" + tenant_id.upper().replace("-", "_")
+            key_env = "API_KEY" if tenant_id == "default" else "API_KEY_" + tenant_id.upper().replace("-", "_")
             return {**data, "api_key_env": key_env}
         return data
 
@@ -116,17 +116,17 @@ class TenantRegistry:
     def from_json(cls, value: str):
         configuration = json.loads(value)
         if not isinstance(configuration, list):
-            raise ValueError("PYTHONCONTENT_TENANTS must be a JSON array")
+            raise ValueError("TENANTS must be a JSON array")
         return cls(tuple(Tenant.model_validate(item) for item in configuration))
 
     @classmethod
     def from_environment(cls):
-        value = os.environ.get("PYTHONCONTENT_TENANTS", "").strip()
+        value = os.environ.get("TENANTS", "").strip()
         if value:
             return cls.from_json(value)
         return cls((Tenant(
             id="default", name="pythoncontent", domains=("localhost", "127.0.0.1", "::1", "testserver"),
-            api_key_env="PYTHONCONTENT_API_KEY",
+            api_key_env="API_KEY",
         ),))
 
     def resolve(self, host: str) -> Tenant | None:

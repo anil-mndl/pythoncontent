@@ -12,7 +12,7 @@ from pythoncontent.tenancy import TenantRegistry
 @pytest.fixture
 def client(monkeypatch):
     monkeypatch.setattr(app.state, 'database', MockDatabase(documents=sample_documents()))
-    monkeypatch.setenv('PYTHONCONTENT_API_KEY', 'cache-test-key')
+    monkeypatch.setenv('API_KEY', 'cache-test-key')
     with TestClient(app) as client:
         yield client
 

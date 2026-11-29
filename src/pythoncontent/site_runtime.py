@@ -35,8 +35,8 @@ def _site_environment(tenant: Tenant, env: Mapping[str, str], legacy: bool) -> d
             raise ValueError('Every PostgreSQL site requires a database environment prefix')
         return dict(env)
     prefix = tenant.database_env_prefix
-    result = {'PYTHONCONTENT_DATABASE_BACKEND': 'postgres',
-              'PYTHONCONTENT_DB_TABLE_PREFIX': env.get(f'{prefix}_DB_TABLE_PREFIX', '')}
+    result = {'DATABASE_BACKEND': 'postgres',
+              'DB_TABLE_PREFIX': env.get(f'{prefix}_DB_TABLE_PREFIX', '')}
     url_key = f'{prefix}_DATABASE_URL'
     fields = {'HOST': 'HOST', 'PORT': 'PORT', 'NAME': 'DB', 'USER': 'USER',
               'PASSWORD': 'PASSWORD', 'SSLMODE': 'SSLMODE'}
@@ -44,7 +44,7 @@ def _site_environment(tenant: Tenant, env: Mapping[str, str], legacy: bool) -> d
     if url_key in env and any(key in env for key in component_keys):
         raise ValueError('Configure either a site database URL or database components')
     if url_key in env:
-        result['PYTHONCONTENT_DATABASE_URL'] = env[url_key]
+        result['DATABASE_URL'] = env[url_key]
     else:
         for suffix, target in fields.items():
             key = f'{prefix}_DB_{suffix}'
@@ -55,7 +55,7 @@ def _site_environment(tenant: Tenant, env: Mapping[str, str], legacy: bool) -> d
 
 def _site_url(tenant: Tenant, env: Mapping[str, str], legacy: bool) -> tuple[dict[str, str], URL]:
     mapped = _site_environment(tenant, env, legacy)
-    validate_table_prefix(mapped.get('PYTHONCONTENT_DB_TABLE_PREFIX', ''))
+    validate_table_prefix(mapped.get('DB_TABLE_PREFIX', ''))
     url = get_database_url(mapped)
     if not legacy and set(url.query) - {'sslmode'}:
         # libpq query arguments can override the host, role, or database in the
@@ -85,11 +85,11 @@ class SiteRuntimeRegistry:
     def from_environment(cls, tenants: TenantRegistry, environ: Mapping[str, str] | None = None):
         """Validate every target before creating pools; never connect or change schema."""
         env = dict(os.environ if environ is None else environ)
-        backend = env.get('PYTHONCONTENT_DATABASE_BACKEND', '').strip().lower()
+        backend = env.get('DATABASE_BACKEND', '').strip().lower()
         if backend not in {'', 'mock', 'postgres'}:
             raise ValueError('Database backend must be mock or postgres')
         configured = any(key in env for key in ('PGSQL_DB', 'PGSQL_USER', 'PGSQL_PASSWORD', 'PGSQL_HOST', 'PGSQL_PORT'))
-        configured = configured or bool(env.get('PYTHONCONTENT_DATABASE_URL'))
+        configured = configured or bool(env.get('DATABASE_URL'))
         explicit = any(tenant.database_env_prefix is not None for tenant in tenants.tenants)
         legacy = len(tenants.tenants) == 1 and tenants.tenants[0].id == 'default' and not explicit
         mock = backend == 'mock' or (not backend and not configured and legacy)

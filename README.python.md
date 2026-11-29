@@ -77,13 +77,27 @@ it from Procfile:
 python -m uvicorn pythoncontent.main:app --host 0.0.0.0 --port ${PORT:-8080} --workers 1
 ```
 
-Set PYTHONCONTENT_DATABASE_BACKEND=postgres and the site's BIOG_DB_* connection
+Set DATABASE_BACKEND=postgres and the site's BIOG_DB_* connection
 settings in App Platform environment variables. Store passwords and API keys as
-secrets. Configure PYTHONCONTENT_TENANTS with your actual production domains,
+secrets. Configure TENANTS with your actual production domains,
 including the assigned ondigitalocean.app hostname. The private local environment
 file is ignored by Git and is not uploaded. Configure only sites whose databases
 are accessible from the deployed service; People currently uses a database on
 this Mac and cannot be deployed using its localhost credentials.
+
+For the current single Biog preview, the attached database already provides
+DATABASE_URL. Set DATABASE_BACKEND=postgres and TENANTS to the following value;
+a database_env_prefix is unnecessary for this single default site:
+
+```json
+[{"id":"default","name":"Biog","domains":["pythoncontent-i67n7.ondigitalocean.app","biog.com","www.biog.com"],"theme":"editorial"}]
+```
+
+Set API_KEY as a secret to enable owner key-management operations. Additional
+sites should use their own database_env_prefix and isolated credentials as shown
+in .env.pythoncontent.example. All application environment variables use the
+short names in that example; remove the old application-name prefix when updating
+existing environment settings.
 
 Committed CSS is ready to serve; Node is not required for the Python build. After
 changing templates or styles, rebuild with npm run build --prefix frontend and
@@ -125,7 +139,7 @@ requests never create tables or import data.
 The app loads `.env.pythoncontent` from the launch directory. Exported variables
 take precedence; the Laravel `.env` is never loaded. A generated local key has been
 placed in the ignored `.env.pythoncontent` file. For a fresh checkout, copy
-`.env.pythoncontent.example` to `.env.pythoncontent` and set `PYTHONCONTENT_API_KEY`
+`.env.pythoncontent.example` to `.env.pythoncontent` and set `API_KEY`
 to a private random value. Restart the server after changing the file.
 
 Authenticate management and editing requests with `X-API-Key` or `Authorization: Bearer`.
@@ -170,7 +184,7 @@ content references disappear; connect durable PostgreSQL before real editorial u
 
 ## Multiple domains, separate databases and themes
 
-`PYTHONCONTENT_TENANTS` maps exact domains to a stable site ID, namespaced database
+`TENANTS` maps exact domains to a stable site ID, namespaced database
 credentials, owner key, and allowlisted theme. Biog uses the existing DigitalOcean
 `biog-dev` database and editorial theme. People uses a separate local `people-dev`
 database, dedicated password-authenticated login, and modern theme. The second
@@ -215,10 +229,10 @@ no-cache directives are excluded. A public page bypass reports `BYPASS`.
 Configure these values in `.env.pythoncontent` and restart:
 
 ```dotenv
-PYTHONCONTENT_PAGE_CACHE_TTL_SECONDS=300
-PYTHONCONTENT_PAGE_CACHE_MAX_ENTRIES=512
-PYTHONCONTENT_PAGE_CACHE_MAX_BYTES=67108864
-PYTHONCONTENT_PAGE_CACHE_MAX_PAGE_BYTES=2097152
+PAGE_CACHE_TTL_SECONDS=300
+PAGE_CACHE_MAX_ENTRIES=512
+PAGE_CACHE_MAX_BYTES=67108864
+PAGE_CACHE_MAX_PAGE_BYTES=2097152
 ```
 
 TTL may be zero to disable caching. Budgets must be positive integers; invalid

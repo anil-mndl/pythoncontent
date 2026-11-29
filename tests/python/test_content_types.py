@@ -29,7 +29,7 @@ def test_default_type_examples_render_and_preserve_biography_catalog(monkeypatch
 
 @pytest.fixture
 def client(monkeypatch):
-    monkeypatch.setenv('PYTHONCONTENT_API_KEY','test-content-key')
+    monkeypatch.setenv('API_KEY','test-content-key')
     monkeypatch.setattr(app.state,'database',MockDatabase())
     with TestClient(app) as client:
         yield client
@@ -159,7 +159,7 @@ def test_article_product_and_biography_share_tenant_scoping(client,monkeypatch):
     monkeypatch.setattr(app.state,'tenants',TenantRegistry.from_json(
         '[{"id":"default","name":"A","domains":["testserver"]},'
         '{"id":"other","name":"B","domains":["b.example"]}]'))
-    monkeypatch.setenv('PYTHONCONTENT_API_KEY_OTHER','other-key')
+    monkeypatch.setenv('API_KEY_OTHER','other-key')
     create(client)
     other={'Host':'b.example'}
     assert client.get('/article/example',headers=other).status_code==404

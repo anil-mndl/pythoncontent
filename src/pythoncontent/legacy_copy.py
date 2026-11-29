@@ -396,10 +396,10 @@ def read_snapshot(*, database: str | None = None, socket: str | None = None,
     """Read all base tables through one read-only MariaDB transaction."""
     import pymysql  # Optional migration extra; never required for app imports.
 
-    database = database or os.environ.get("PYTHONCONTENT_LEGACY_DB_NAME", "biog")
-    socket = socket or os.environ.get("PYTHONCONTENT_LEGACY_DB_SOCKET", "/Applications/XAMPP/xamppfiles/var/mysql/mysql.sock")
-    user = user if user is not None else os.environ.get("PYTHONCONTENT_LEGACY_DB_USER", "root")
-    password = password if password is not None else os.environ.get("PYTHONCONTENT_LEGACY_DB_PASSWORD", "")
+    database = database or os.environ.get("LEGACY_DB_NAME", "biog")
+    socket = socket or os.environ.get("LEGACY_DB_SOCKET", "/Applications/XAMPP/xamppfiles/var/mysql/mysql.sock")
+    user = user if user is not None else os.environ.get("LEGACY_DB_USER", "root")
+    password = password if password is not None else os.environ.get("LEGACY_DB_PASSWORD", "")
     connection = pymysql.connect(unix_socket=socket, user=user, password=password, database=database,
                                  charset="utf8mb4", autocommit=True, connect_timeout=10, read_timeout=60)
     failed = False
@@ -597,7 +597,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         load_environment()
         snapshot = read_snapshot()
-        target_url = os.environ.get("PYTHONCONTENT_DATABASE_URL", "postgresql+psycopg:///biog-dev")
+        target_url = os.environ.get("DATABASE_URL", "postgresql+psycopg:///biog-dev")
         report = migrate(snapshot, target_url, apply=args.apply)
         if args.apply:
             path = Path(args.report)

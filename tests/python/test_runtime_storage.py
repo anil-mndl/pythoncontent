@@ -187,7 +187,7 @@ def pg_environment(**overrides):
 
 def test_runtime_explicit_mock_is_isolated_seeded_and_ignores_database_credentials():
     from pythoncontent.runtime import create_runtime
-    runtime = create_runtime(pg_environment(PYTHONCONTENT_DATABASE_BACKEND='mock'))
+    runtime = create_runtime(pg_environment(DATABASE_BACKEND='mock'))
     assert runtime.engine is None
     assert runtime.repository.backend == 'mock'
     assert len(runtime.repository.list_content()) == 9
@@ -198,7 +198,7 @@ def test_runtime_explicit_mock_is_isolated_seeded_and_ignores_database_credentia
 
 def test_runtime_remote_pgsql_overrides_stale_url_preserves_password_and_requires_tls():
     from pythoncontent.runtime import get_database_url
-    url = get_database_url(pg_environment(PYTHONCONTENT_DATABASE_URL='postgresql://local:local@localhost/old'))
+    url = get_database_url(pg_environment(DATABASE_URL='postgresql://local:local@localhost/old'))
     assert url.drivername == 'postgresql+psycopg'
     assert url.host == 'db.example.com' and url.port == 25060
     assert url.database == 'content' and url.username == 'remote-user'
@@ -209,12 +209,12 @@ def test_runtime_remote_pgsql_overrides_stale_url_preserves_password_and_require
 
 
 @pytest.mark.parametrize('environment', [
-    {'PGSQL_PASSWORD': 'do-not-show', 'PYTHONCONTENT_DATABASE_URL': 'postgresql://local:local@localhost/old'},
-    {'PYTHONCONTENT_DATABASE_BACKEND': 'postgres'},
-    {'PYTHONCONTENT_DATABASE_BACKEND': 'unknown'},
+    {'PGSQL_PASSWORD': 'do-not-show', 'DATABASE_URL': 'postgresql://local:local@localhost/old'},
+    {'DATABASE_BACKEND': 'postgres'},
+    {'DATABASE_BACKEND': 'unknown'},
     pg_environment(PGSQL_PORT='do-not-show'),
-    {'PYTHONCONTENT_DATABASE_URL': 'sqlite:///do-not-show'},
-    {'PYTHONCONTENT_DATABASE_URL': 'not-a-valid-do-not-show-url'},
+    {'DATABASE_URL': 'sqlite:///do-not-show'},
+    {'DATABASE_URL': 'not-a-valid-do-not-show-url'},
 ])
 def test_runtime_invalid_configuration_fails_without_exposing_credentials(environment):
     from pythoncontent.runtime import create_runtime
@@ -228,7 +228,7 @@ def test_runtime_url_tls_and_lazy_bounded_engine(monkeypatch):
     calls = []
     engine = object()
     monkeypatch.setattr(runtime, 'create_engine', lambda url, **options: calls.append((url, options)) or engine)
-    result = runtime.create_runtime({'PYTHONCONTENT_DATABASE_URL': 'postgresql://user:secret@db.example.com/content?sslmode=verify-full'})
+    result = runtime.create_runtime({'DATABASE_URL': 'postgresql://user:secret@db.example.com/content?sslmode=verify-full'})
     assert result.engine is engine and result.repository.backend == 'postgres'
     url, options = calls[0]
     assert url.drivername == 'postgresql+psycopg' and url.query['sslmode'] == 'verify-full'
@@ -274,7 +274,7 @@ def test_initialize_schema_registers_agent_keys_in_a_fresh_process():
 def test_runtime_uses_selected_biography_table_and_prefix(monkeypatch):
     from pythoncontent import runtime
     monkeypatch.setattr(runtime, 'create_engine', lambda *_args, **_kwargs: object())
-    result = runtime.create_runtime(pg_environment(PYTHONCONTENT_DB_TABLE_PREFIX='biog_legacy__'))
+    result = runtime.create_runtime(pg_environment(DB_TABLE_PREFIX='biog_legacy__'))
     assert type(result.repository).__name__ == 'LegacyPostgresDatabase'
     assert result.repository.table_prefix == 'biog_legacy__'
 
@@ -285,7 +285,7 @@ def test_runtime_rejects_invalid_table_prefix_before_creating_pool(monkeypatch, 
     calls = []
     monkeypatch.setattr(runtime, 'create_engine', lambda *_args, **_kwargs: calls.append(True))
     with pytest.raises(ValueError, match='prefix'):
-        runtime.create_runtime(pg_environment(PYTHONCONTENT_DB_TABLE_PREFIX=prefix))
+        runtime.create_runtime(pg_environment(DB_TABLE_PREFIX=prefix))
     assert calls == []
 
 

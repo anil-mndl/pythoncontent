@@ -29,7 +29,7 @@ def site(request):
     tenants = TenantRegistry.from_json(json.dumps([{
         'id': 'default', 'name': 'Article collection', 'domains': ['testserver'], 'theme': request.param,
     }]))
-    app = create_app(tenants=tenants, environ={'PYTHONCONTENT_DATABASE_BACKEND': 'mock'})
+    app = create_app(tenants=tenants, environ={'DATABASE_BACKEND': 'mock'})
     records = {**sample_documents(), **sample_type_documents(), **articles()}
     app.state.database = MockDatabase(documents=records)
     with TestClient(app) as client:

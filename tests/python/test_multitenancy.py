@@ -80,7 +80,7 @@ def test_same_slug_separate_content_and_domain_scoped_api_keys(client):
 
 def test_unconfigured_tenant_key_never_falls_back_to_default(client,monkeypatch):
     monkeypatch.delenv('TEST_KEY_B')
-    monkeypatch.setenv('PYTHONCONTENT_API_KEY','key-a')
+    monkeypatch.setenv('API_KEY','key-a')
     assert client.get('/api/biographies',headers={'Host':'b.example','X-API-Key':'key-a'}).status_code==503
     assert client.get('/',headers={'Host':'b.example'}).status_code==200
 
@@ -108,12 +108,12 @@ def test_registry_rejects_ambiguous_or_unsafe_configuration(configuration):
 
 
 def test_registry_defaults_and_international_domains(monkeypatch):
-    monkeypatch.delenv('PYTHONCONTENT_TENANTS',raising=False)
+    monkeypatch.delenv('TENANTS',raising=False)
     default=registry_class().from_environment()
     assert default.resolve('localhost:8001').id=='default'
     assert default.resolve('[::1]:8001').id=='default'
-    assert default.resolve('127.0.0.1:8001').api_key_env=='PYTHONCONTENT_API_KEY'
+    assert default.resolve('127.0.0.1:8001').api_key_env=='API_KEY'
     custom=registry_class().from_json('[{"id":"international","name":"International","domains":["bücher.example"]}]')
-    assert custom.resolve('xn--bcher-kva.example').api_key_env=='PYTHONCONTENT_API_KEY_INTERNATIONAL'
-    monkeypatch.setenv('PYTHONCONTENT_TENANTS','[{"id":"international","name":"International","domains":["bücher.example"]}]')
+    assert custom.resolve('xn--bcher-kva.example').api_key_env=='API_KEY_INTERNATIONAL'
+    monkeypatch.setenv('TENANTS','[{"id":"international","name":"International","domains":["bücher.example"]}]')
     assert registry_class().from_environment().resolve('localhost') is None

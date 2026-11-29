@@ -34,7 +34,7 @@ class FakeS3:
 @pytest.fixture
 def client(monkeypatch):
     from pythoncontent.s3_images import S3Images, S3Settings
-    monkeypatch.setenv('PYTHONCONTENT_API_KEY', 'test-edit-key')
+    monkeypatch.setenv('API_KEY', 'test-edit-key')
     monkeypatch.setattr(app.state, 'database', MockDatabase(documents=sample_documents()))
     s3 = FakeS3()
     monkeypatch.setattr(app.state, 'image_storage', S3Images(S3Settings(bucket='test-bucket'), client=s3))
@@ -192,7 +192,7 @@ def test_upload_and_media_are_scoped_to_domain(client, monkeypatch):
     monkeypatch.setattr(app.state,'tenants',TenantRegistry.from_json(
         '[{"id":"default","name":"Biog","domains":["testserver"]},'
         '{"id":"people","name":"People","domains":["people.example"]}]'))
-    monkeypatch.setenv('PYTHONCONTENT_API_KEY_PEOPLE','people-key')
+    monkeypatch.setenv('API_KEY_PEOPLE','people-key')
     other = {'Host':'people.example'}
     for path in ('/biography/elon-musk/images','/media/biographies/elon-musk/cover',
                  '/media/biographies/elon-musk/images/portrait'):

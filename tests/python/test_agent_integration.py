@@ -13,7 +13,7 @@ OWNER = {'X-API-Key': 'integration-owner'}
 
 @pytest.fixture
 def client(monkeypatch):
-    monkeypatch.setenv('PYTHONCONTENT_API_KEY', 'integration-owner')
+    monkeypatch.setenv('API_KEY', 'integration-owner')
     monkeypatch.setattr(app.state, 'database', MockDatabase())
     monkeypatch.setattr(app.state, 'agent_keys', InMemoryAgentKeyStore(), raising=False)
     with TestClient(app) as client:
