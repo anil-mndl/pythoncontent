@@ -3,6 +3,8 @@ from copy import deepcopy
 from datetime import date
 import importlib
 
+import pytest
+
 from pythoncontent.content_schema import validated_document
 
 
@@ -89,6 +91,34 @@ def test_public_facts_group_values_resolve_titles_and_keep_only_http_sources():
     assert doc['role'] == 'Composer, Singer'
     assert any(s['url'] == 'https://example.org/facts' for s in doc['sources'])
     assert 'PRIVATE' not in str(doc) and 'FLAGGED' not in str(doc)
+
+
+@pytest.mark.parametrize('raw', [
+    'Actor<br /> Television actor<br> Film producer<br/>Actor',
+    '<ul><li>Actor</li><li>Television actor</li><li>Film producer</li></ul>',
+    '<p>Actor</p><p>Television <b>actor</b></p><p>Film producer</p>'
+    '<script>Hidden occupation</script><style>Hidden style</style>',
+])
+def test_fact_html_lists_preserve_distinct_multiword_occupations(raw):
+    tables = sample()
+    tables['attributekey'] = [dict(id=1, uniqueKey='occupations', displayText='Occupations', public=1)]
+    tables['attribute'] = [dict(id=1, content_id=1, attributekey_id=1, value=raw, published=1),
+                           dict(id=2, content_id=1, attributekey_id=1, value='Television actor', published=1)]
+    original = deepcopy(tables)
+    doc = convert(tables).documents[0]
+    assert doc['facts'] == [{'key': 'occupations', 'label': 'Occupations',
+                             'values': ['Actor', 'Television actor', 'Film producer']}]
+    assert doc['role'] == 'Actor, Television actor, Film producer'
+    assert tables == original
+
+
+def test_plain_multiword_occupation_remains_one_value():
+    tables = sample()
+    tables['attributekey'] = [dict(id=1, uniqueKey='occupations', displayText='Occupations', public=1)]
+    tables['attribute'] = [dict(id=1, content_id=1, attributekey_id=1,
+                                value='Television actor', published=1)]
+    assert convert(tables).documents[0]['facts'] == [
+        {'key': 'occupations', 'label': 'Occupations', 'value': 'Television actor'}]
 
 
 def test_safe_images_tags_child_records_and_static_articles():

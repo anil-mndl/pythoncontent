@@ -149,6 +149,13 @@ def _text(value):
     return ' '.join(paragraph for section in sections for paragraph in section['paragraphs'])
 
 
+def _fact_values(value):
+    # Legacy facts use HTML breaks/list items to separate values. Preserve those
+    # boundaries without splitting multiword labels such as "Television actor".
+    sections, _ = _Body().finish(value)
+    return [paragraph for section in sections for paragraph in section['paragraphs']]
+
+
 def _date(value):
     if isinstance(value, datetime):
         return value.date().isoformat()
@@ -246,11 +253,12 @@ def convert_legacy(tables: dict[str, list[dict]]) -> ConversionResult:
         if not _public(attribute) or attribute.get('removed') in (1, True, '1') or attribute.get('flag') in (1, True, '1'):
             skip('attribute', attribute, 'attribute_not_public')
             continue
-        value = _text(attribute.get('value'))
+        values = _fact_values(attribute.get('value'))
         linked = content_by_id.get(attribute.get('link_content_id'), {})
-        if not value and _public(linked):
-            value = _text(linked.get('title'))
-        if not value:
+        if not values and _public(linked):
+            title = _text(linked.get('title'))
+            values = [title] if title else []
+        if not values:
             skip('attribute', attribute, 'empty_value')
             continue
         fact_key = re.sub(r'[^a-z0-9_-]', '_', _clean(key.get('uniqueKey')).lower())
@@ -258,8 +266,9 @@ def convert_legacy(tables: dict[str, list[dict]]) -> ConversionResult:
             fact_key = f'fact_{key["id"]}'
         groups = facts_by_content[attribute['content_id']]
         group = groups.setdefault(fact_key, {'key': fact_key, 'label': _text(key.get('displayText')) or fact_key.replace('_', ' ').capitalize(), 'values': []})
-        if value not in group['values']:
-            group['values'].append(value)
+        for value in values:
+            if value not in group['values']:
+                group['values'].append(value)
         source = _url(attribute.get('source'))
         if source:
             sources_by_content[attribute['content_id']].append({'name': urlsplit(source).hostname, 'url': source})

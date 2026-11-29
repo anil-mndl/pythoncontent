@@ -34,6 +34,29 @@ def test_fact_browsing_links_match_exact_values():
         assert client.get('/bio/missing/entrepreneur').status_code==404
 
 
+def test_legacy_occupation_list_renders_and_filters_separate_links(monkeypatch):
+    from pythoncontent.discovery import category_slug
+    from pythoncontent.legacy_documents import convert_legacy
+
+    document = convert_legacy({
+        'content': [dict(id=1, type='biography', title='Sample Actor', seoUrl='sample-actor', published=1)],
+        'attributekey': [dict(id=1, uniqueKey='occupations', displayText='Occupations', public=1)],
+        'attribute': [dict(id=1, content_id=1, attributekey_id=1, published=1,
+                           value='Actor<br /> Television actor<br /> Film producer')],
+    }).documents[0]
+    monkeypatch.setattr(app.state, 'database', MockDatabase(documents={uuid4(): document}))
+    with TestClient(app) as client:
+        detail = client.get('/biography/sample-actor')
+        assert detail.status_code == 200
+        for occupation in ['Actor', 'Television actor', 'Film producer']:
+            path = f'/bio/occupations/{category_slug(occupation)}'
+            assert f'href="http://testserver{path}"' in detail.text
+            result = client.get(path)
+            assert result.status_code == 200
+            assert 'data-biography="Sample Actor"' in result.text
+        assert client.get('/bio/occupations/actor-television-actor-film-producer').status_code == 404
+
+
 def test_discovery_pagination_keeps_topic_and_sort(monkeypatch):
     seed=next(data for data in sample_documents().values() if data['slug']=='stevie-wonder')
     documents={}
