@@ -2,6 +2,7 @@
 
 from datetime import date
 from decimal import Decimal
+import re
 from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, HttpUrl, TypeAdapter, field_validator, model_validator
@@ -83,11 +84,23 @@ class Fact(Payload):
         return self
 
 
+def validate_inline_url(value: str) -> str:
+    """Allow absolute HTTP URLs and canonical internal content detail paths."""
+    if not isinstance(value, str) or '\\' in value or re.search(r'[\x00-\x1f\x7f]', value):
+        raise ValueError("Inline links must not contain controls or backslashes")
+    if re.fullmatch(r'/(biography|article|product)/[a-z0-9]+(?:-[a-z0-9]+)*', value):
+        return value
+    url = HttpUrl(value)
+    if url.username or url.password:
+        raise ValueError("Inline links must not contain credentials")
+    return str(url)
+
+
 class InlineLink(Payload):
     paragraph: Annotated[int, Field(strict=True, ge=0)]
     start: Annotated[int, Field(strict=True, ge=0)]
     end: Annotated[int, Field(strict=True, ge=1)]
-    url: HttpUrl
+    url: Annotated[str, AfterValidator(validate_inline_url)]
 
 
 class Section(Payload):

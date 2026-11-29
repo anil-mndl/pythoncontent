@@ -49,6 +49,24 @@ def test_consecutive_links_and_paragraph_selection_render_exact_positions():
     assert render(item, 1) == 'Other paragraph'
 
 
+@pytest.mark.parametrize('path', ['/biography/elon-musk', '/biography/amber-heard', '/article/early-life', '/product/model-3'])
+def test_safe_canonical_internal_content_links_validate_and_render(path):
+    item = section(links=[dict(paragraph=0, start=20, end=27, url=path)])
+    parsed = Section.model_validate(item).model_dump(mode='json', exclude_none=True)
+    assert parsed['links'][0]['url'] == path
+    assert f'href="{path}"' in render(item)
+
+
+@pytest.mark.parametrize('url', [
+    '//evil.example/biography/person', '/%2Fevil', '/biography/person\\evil',
+    '/biography/person\nevil', 'https://example.org/\nunsafe', 'javascript:alert(1)',
+    '/biography/../person', '/biography/Person', '/settings',
+])
+def test_unsafe_or_noncanonical_internal_urls_are_rejected(url):
+    with pytest.raises(ValidationError):
+        Section.model_validate(section(links=[dict(paragraph=0, start=20, end=27, url=url)]))
+
+
 @pytest.mark.parametrize('links', [
     [dict(paragraph=1, start=0, end=1, url='https://example.org/')],
     [dict(paragraph=0, start=0, end=100, url='https://example.org/')],

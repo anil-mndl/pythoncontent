@@ -329,3 +329,21 @@ def test_inline_links_discard_unsafe_heading_and_cross_block_spans_but_keep_cita
         {'paragraph': 3, 'start': 5, 'end': 17, 'url': 'https://example.org/cite'}]
     assert doc['sources'] == [{'name': 'the citation', 'url': 'https://example.org/cite'}]
     assert 'Hidden' not in str(doc)
+
+
+def test_inline_links_preserve_repeated_internal_biography_paths_and_reject_unsafe_paths():
+    tables = {'content': [row(1)], 'version': [dict(id=1, content_id=1, status=1, detail=
+        '<p><a href="/biography/elon-musk">Elon</a> knew '
+        '<a href="/biography/amber-heard">Amber</a> and '
+        '<a href="/biography/amber-heard">Amber again</a>. '
+        '<a href="//evil.example/person">Bad host</a> '
+        '<a href="/biography/person&#10;evil">Bad control</a> '
+        '<a href="/biography/person\\evil">Bad slash</a> '
+        '<a href="/%2Fevil">Bad encoding</a>.</p>')]}
+    doc = convert(tables).documents[0]
+    links = doc['sections'][0]['links']
+    assert [link['url'] for link in links] == [
+        '/biography/elon-musk', '/biography/amber-heard', '/biography/amber-heard']
+    paragraph = doc['sections'][0]['paragraphs'][0]
+    assert [paragraph[link['start']:link['end']] for link in links] == ['Elon', 'Amber', 'Amber again']
+    assert doc['sources'] == []

@@ -14,7 +14,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from pydantic import HttpUrl, ValidationError
 
-from pythoncontent.content_schema import validated_document
+from pythoncontent.content_schema import validate_inline_url, validated_document
 from pythoncontent.media_keys import validate_s3_key
 
 
@@ -143,8 +143,12 @@ class _Body(HTMLParser):
             url = _url(self.anchor['href'])
             if self.anchor['citation'] and url:
                 self.sources.append({'name': _clean(''.join(self.anchor['parts'])) or urlsplit(url).hostname, 'url': url})
-            if url and self.anchor['start'] is not None and self.heading is None:
-                self.spans.append((self.anchor['start'], len(''.join(self.buffer)), url))
+            try:
+                inline_url = validate_inline_url(self.anchor['href'])
+            except (TypeError, ValueError):
+                inline_url = None
+            if inline_url and self.anchor['start'] is not None and self.heading is None:
+                self.spans.append((self.anchor['start'], len(''.join(self.buffer)), inline_url))
             self.anchor = None
         if tag == 'cite':
             self.cite_depth = max(0, self.cite_depth - 1)
