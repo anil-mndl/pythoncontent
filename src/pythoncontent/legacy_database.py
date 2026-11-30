@@ -101,7 +101,17 @@ class LegacyPostgresDatabase:
 
     def _load_snapshot(self):
         with self.session_factory() as session:
-            return PublicCatalog(self._project(self._read(session)))
+            rows = self._read(session)
+            projection = self._project(rows)
+            native = {row['id']: row for row in rows['content']}
+            category_aliases = []
+            for identifier, document in projection[0]:
+                if document['kind'] != 'biography':
+                    continue
+                category = native.get(native[identifier].get('content_category_id'), {})
+                if category.get('type') == 'category' and not category.get('deleted_at'):
+                    category_aliases.append((category.get('seoUrl'), document['category']))
+            return PublicCatalog(projection, category_aliases=category_aliases)
 
     def _snapshot(self):
         if self._request_scope and self._request_projection is not None:
@@ -235,6 +245,12 @@ class LegacyPostgresDatabase:
 
     def category_counts(self):
         return self._catalog().category_counts()
+
+    def get_category_alias(self, slug):
+        return self._snapshot().get_category_alias(slug)
+
+    def get_fact_alias(self, key, value):
+        return self._snapshot().get_fact_alias(key, value)
 
     def browse(self, **options):
         return self._catalog().browse(**options)

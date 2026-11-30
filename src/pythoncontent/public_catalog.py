@@ -1,16 +1,17 @@
 """Prepared public catalog over validated relational data; no database indexes."""
 
-from collections import Counter
+from collections import Counter, defaultdict
 from copy import deepcopy
 
-from pythoncontent.catalog import CatalogPage, CategoryCount, card_payload, searchable_text, search_terms
+from pythoncontent.catalog import CatalogPage, CategoryCount, card_payload, category_slug, searchable_text, search_terms
 from pythoncontent.database import _summary_page, _validate_summary_options
+from pythoncontent.legacy_urls import FactAliases
 
 
 class PublicCatalog:
     """Own one projection internally; copy only records returned to callers."""
 
-    def __init__(self, projection):
+    def __init__(self, projection, *, category_aliases=()):
         documents, aliases = projection
         self._documents = [document for _, document in documents]
         self._identities = {(document['kind'], document['slug']): document for document in self._documents}
@@ -21,6 +22,16 @@ class PublicCatalog:
         self._cards = {document['slug']:card_payload(document) for document in self._biographies}
         self._search = {document['slug']:searchable_text(document) for document in self._biographies}
         self._categories = sorted(Counter(document['category'] for document in self._biographies).items(), key=lambda item:item[0].casefold())
+        category_names = {name for name, _ in self._categories}
+        category_targets = defaultdict(set)
+        for alias, name in category_aliases:
+            if alias and name in category_names:
+                category_targets[alias].add(category_slug(name))
+        self._category_aliases = {alias: next(iter(targets)) for alias, targets in category_targets.items()
+                                 if len(targets) == 1}
+        self._fact_aliases = FactAliases(
+            (fact['key'], value) for document in self._biographies for fact in document['facts']
+            if fact.get('key') for value in fact.get('values', [fact.get('value')]))
         self._summaries = sorted(({
             'kind':document['kind'], 'slug':document['slug'],
             'title':document.get('title', document.get('name', '')),
@@ -39,6 +50,12 @@ class PublicCatalog:
 
     def category_counts(self):
         return [CategoryCount(name, count) for name, count in self._categories]
+
+    def get_category_alias(self, slug):
+        return self._category_aliases.get(slug)
+
+    def get_fact_alias(self, key, value):
+        return self._fact_aliases.get(key, value)
 
     def browse(self, *, query='', category=None, page=1, page_size=6, sort='name'):
         terms = search_terms(query)

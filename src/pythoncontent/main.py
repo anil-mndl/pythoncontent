@@ -5,7 +5,7 @@ import asyncio
 import os
 from pathlib import Path
 from types import MappingProxyType
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 
 from fastapi import APIRouter, FastAPI, HTTPException, Query, Request, Response
 from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
@@ -113,6 +113,12 @@ def category_page(request: Request, slug: str, page: int = Query(default=1,ge=1,
     categories = request.state.database.category_counts()
     selected = next((item for item in categories if item.slug == slug),None)
     if selected is None:
+        lookup = getattr(request.state.database, 'get_category_alias', None)
+        target = lookup(slug) if lookup is not None else None
+        if target is not None:
+            query = request.url.query
+            path = '/category/' + quote(target, safe='')
+            return RedirectResponse(path + ('?' + query if query else ''), status_code=301)
         return catalog_not_found(request,"Category not found")
     context = catalog_context(request,mode="category",category=selected.name,page=page,sort=sort,categories=categories)
     if isinstance(context,HTMLResponse):
@@ -162,7 +168,7 @@ def create_app(*, tenants=None, site_runtimes=None, environ=None):
         tenants = TenantRegistry.from_json(value) if value else TenantRegistry.from_json(
             '[{"id":"default","name":"pythoncontent","domains":["localhost","127.0.0.1","::1","testserver"]}]')
     integrations = MappingProxyType({
-        tenant.id: SiteIntegrations.from_environment(tenant.integrations_prefix, env)
+        tenant.id: SiteIntegrations.for_theme(tenant.theme)
         for tenant in tenants.tenants
     })
     legacy_runtime = None

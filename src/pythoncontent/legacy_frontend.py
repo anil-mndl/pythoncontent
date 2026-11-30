@@ -4,7 +4,6 @@ Register before discovery routes, the static mount, and generic content routes.
 All content comes from the request's public, site-scoped repository projection.
 """
 
-import re
 from urllib.parse import quote, urlencode
 from xml.etree.ElementTree import Element, SubElement, tostring
 
@@ -14,6 +13,8 @@ from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse
 from pythoncontent.catalog import SortOrder, category_slug
 from pythoncontent.discovery import fact_values
 from pythoncontent.discovery_pages import fact_page, missing, render_collection
+from pythoncontent.legacy_urls import FactAliases
+from pythoncontent.themes import get_theme
 
 router = APIRouter()
 
@@ -60,14 +61,17 @@ def legacy_biography_collection(request: Request, slug: str):
             name='legacy_frontend_fact')
 def legacy_fact(request: Request, key: str, value: str,
                 page: int = Query(default=1, ge=1, le=100000), sort: SortOrder = 'name'):
-    values = [text for document in request.state.database.list_documents()
-              for _, text in fact_values(document, key)]
-    if not any(category_slug(text) == value for text in values):
-        match = next((text for text in values if re.sub(r'\s+', '_', text).casefold() == value), None)
-        if match is not None:
-            query = request.url.query
-            path = '/bio/' + quote(key, safe='') + '/' + quote(category_slug(match), safe='')
-            return RedirectResponse(path + ('?' + query if query else ''), status_code=301)
+    lookup = getattr(request.state.database, 'get_fact_alias', None)
+    if lookup is None:
+        aliases = FactAliases((key, text) for document in request.state.database.list_documents()
+                              for _, text in fact_values(document, key))
+        target = aliases.get(key, value)
+    else:
+        target = lookup(key, value)
+    if target is not None:
+        query = request.url.query
+        path = '/bio/' + quote(key, safe='') + '/' + quote(target, safe='')
+        return RedirectResponse(path + ('?' + query if query else ''), status_code=301)
     return fact_page(request, key, value, page, sort)
 
 
@@ -88,6 +92,14 @@ def coronavirus_collection(request: Request,
 def robots(request: Request):
     return PlainTextResponse('User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin/\n'
                              'Sitemap: ' + str(request.base_url) + 'sitemap.xml\n')
+
+
+@router.get('/ads.txt', response_class=PlainTextResponse, include_in_schema=False)
+def ads_txt(request: Request):
+    path = get_theme(request.state.theme).templates / 'ads.txt'
+    if not path.is_file():
+        return PlainTextResponse('Not found', status_code=404)
+    return PlainTextResponse(path.read_text(encoding='utf-8'))
 
 
 @router.get('/sitemap', include_in_schema=False)

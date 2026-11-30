@@ -192,7 +192,7 @@ _PUBLIC_PATHS = frozenset({
 })
 _PUBLIC_PREFIXES = ("/biography/", "/article/", "/product/", "/category/", "/tag/", "/bio/", "/video/")
 # Cloudflare sets these at the hosting edge; application handlers never use
-# them to authenticate or personalize pages. Enabled integrations additionally
+# them to authenticate or personalize pages. Themes with provider scripts also
 # allow their known client-only cookies; application cookies still bypass.
 _EDGE_COOKIES = frozenset({b"__cf_bm", b"cf_clearance"})
 
@@ -215,9 +215,9 @@ def request_bypasses_cache(headers, integrations=DISABLED_INTEGRATIONS) -> bool:
             cookie_name, separator, cookie_value = cookie.strip().partition(b"=")
             public_cookie = (
                 cookie_name in _EDGE_COOKIES
-                or (integrations.analytics.enabled and
+                or (integrations.analytics and
                     (cookie_name == b'_ga' or re.fullmatch(rb'_ga_[A-Za-z0-9]+', cookie_name) is not None))
-                or (integrations.ads.enabled and cookie_name in {b'__gads', b'__gpi', b'__eoi', b'__gpi_opt_out'})
+                or (integrations.ads and cookie_name in {b'__gads', b'__gpi', b'__eoi', b'__gpi_opt_out'})
             )
             if (not separator or not public_cookie
                     or any(byte <= 32 or byte >= 127 or byte in b'",;\\' for byte in cookie_value)):

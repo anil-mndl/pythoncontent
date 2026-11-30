@@ -1,3 +1,1 @@
-{% set integrations = request.state.site_integrations|default(none) %}
-{% if integrations and integrations.ads.enabled %}{{ integrations.ads.body_code|safe }}{% endif %}
-{% if integrations and integrations.analytics.enabled %}{{ integrations.analytics.body_code|safe }}{% endif %}
+{# Theme-owned body integrations can override this hook. #}

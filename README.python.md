@@ -210,48 +210,42 @@ without changing its code or content contract.
 
 ## Per-site ads and analytics
 
-Ads and analytics are disabled by default, independently for each site and across
-all three themes. Add `"integrations_env_prefix":"BIOG"` to Biog's entry in
-`TENANTS`, and `"integrations_env_prefix":"PEOPLE"` to People's entry. Aliases
-within one tenant share settings. Separate tenants must use distinct prefixes.
-If omitted, the prefix uses `database_env_prefix`, then the uppercased tenant ID
-with hyphens replaced by underscores (`DEFAULT` for the default site). Unprefixed
-global ad/analytics values are never used as fallback for another site.
+The Biog theme includes its ads and analytics automatically, with no environment
+switches. Each site receives only the code owned by its selected theme. Aliases
+of a Biog site share those scripts; Editorial and Modern do not include Biog's IDs.
 
-```dotenv
-BIOG_ADS_ENABLED=false
-BIOG_ADS_HEAD_CODE=''
-BIOG_ADS_BODY_CODE=''
-BIOG_ANALYTICS_ENABLED=false
-BIOG_ANALYTICS_HEAD_CODE=''
-BIOG_ANALYTICS_BODY_CODE=''
+Provider scripts and IDs live in each theme, not in environment variables or the
+content API. The old `*_ADS_HEAD_CODE`, `*_ADS_BODY_CODE`,
+`*_ANALYTICS_HEAD_CODE` and `*_ANALYTICS_BODY_CODE` settings are ignored and can be
+removed. The old `*_ADS_ENABLED` and `*_ANALYTICS_ENABLED` switches are also
+ignored and can be removed. Integration prefixes no longer select provider code.
+The shared `_site_integrations_head.html` and `_site_integrations_body.html` hooks
+are empty; a theme may override them. Editorial and Modern do not include Biog's IDs.
 
-PEOPLE_ADS_ENABLED=false
-PEOPLE_ADS_HEAD_CODE=''
-PEOPLE_ADS_BODY_CODE=''
-PEOPLE_ANALYTICS_ENABLED=false
-PEOPLE_ANALYTICS_HEAD_CODE=''
-PEOPLE_ANALYTICS_BODY_CODE=''
-```
+The Biog theme carries the original PHP publisher `ca-pub-1958422998024560`.
+On biography detail pages it places slot `9447185074` below the profile and before
+quick facts, slot `7550460105` after biography text, and Multiplex slot `5498177686`
+above related biographies. The former link slot uses responsive display markup.
+The AdSense library loads once on biography detail/media pages, and each manual
+slot initializes once. Other page types have no biography ads. `/ads.txt` serves
+the live site's original publisher authorization only for the Biog theme.
 
-Paste complete provider HTML/script snippets into the matching code values. Head
-code is inserted once in `<head>`; body code is inserted once after the page's
-main content, before the footer (for example, ad units or noscript tracking).
-Then set that site's corresponding `*_ENABLED=true`. Enabled integrations require
-at least one nonempty code value. Use quoted dotenv values for HTML; the dotenv
-loader supports quoted multiline values, while App Platform env fields accept
-the literal snippet. Snippet values preserve JavaScript `${...}` literally,
-without expanding environment variables. Each snippet is limited to 128 KiB.
+Analytics is in `templates/themes/biog/_analytics.html`. It preserves the PHP
+theme's `UA-144678563-1` identifier for parity. **Universal Analytics is retired
+and that ID will not collect new traffic.** Replace both occurrences with the
+site's current GA4 measurement ID before expecting working analytics. See
+[Google's retirement notice](https://support.google.com/analytics/answer/11583528?hl=en).
 
-These are trusted operator settings rendered as HTML, never content API fields.
-They are loaded once at startup and read from the request's site settings, so
-content and template context cannot override them. Restart/redeploy after changing switches or code; this also clears any
-HTML cached with the previous configuration. Disabled integrations output no code.
-No network call to a provider is made by the server; enabled snippets run in the
-visitor's browser. Provider setup and delivery are controlled by the supplied code.
+Content and template context cannot replace provider code. Restart/redeploy after
+changing theme code; this clears HTML cached with the previous version.
+Analytics remains in every Biog HTML page; biography ads use the placements above.
+Provider requests happen only in the visitor's browser; the server does not
+contact Google. Ad delivery
+still depends on the publisher account and site being approved in AdSense.
 
-When enabled, the cache accepts the supported Google analytics/advertising cookies
-without varying the public HTML; application/session cookies still bypass caching.
+The cache accepts supported analytics and publisher cookies automatically for
+Biog. Public HTML does not vary by those cookies;
+application/session cookies still bypass caching.
 The names follow Google's [GA4 cookie reference](https://support.google.com/analytics/answer/11397207?hl=en)
 and [publisher cookie reference](https://support.google.com/admanager/answer/15304323?hl=en).
 
