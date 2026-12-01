@@ -10,7 +10,8 @@ class SiteIntegrations:
 
     @classmethod
     def for_theme(cls, theme: str):
-        return cls(ads=theme == 'biog', analytics=theme == 'biog')
+        enabled = theme in {'biog', 'odssf'}
+        return cls(ads=enabled, analytics=enabled)
 
 
 DISABLED_INTEGRATIONS = SiteIntegrations()

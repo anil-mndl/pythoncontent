@@ -11,6 +11,7 @@
   {% include '_site_integrations_head.html' %}
 </head>
 <body class="bg-paper text-ink font-sans"{% if site_theme is defined %} data-theme="{{ site_theme.id }}"{% endif %}>
+  {% block body_start %}{% endblock %}
   <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-lg focus:bg-forest focus:px-5 focus:py-3 focus:text-white">Skip to content</a>
   <div class="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
     <header class="flex min-h-24 flex-wrap items-center justify-between gap-x-5 gap-y-4 border-b border-ink/10 py-5 md:flex-nowrap">

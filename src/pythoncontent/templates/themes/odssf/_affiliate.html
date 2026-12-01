@@ -1,0 +1,7 @@
+{% macro affiliate(link, image, alt, placement) -%}
+<aside aria-label="Advertisement" data-ad-placement="{{ placement }}" class="my-8">
+  <a href="{{ link }}" target="_blank" rel="sponsored noopener noreferrer" class="mx-auto block max-w-xs">
+    <img src="{{ url_for('static', path='themes/odssf/' + image) }}" alt="{{ alt }}" loading="lazy" class="h-auto w-full rounded-2xl">
+  </a>
+</aside>
+{%- endmacro %}

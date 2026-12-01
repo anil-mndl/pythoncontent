@@ -59,7 +59,7 @@ class Landmarks(HTMLParser):
             self.links.append(attrs["href"][1:])
 
 
-@pytest.mark.parametrize("theme", ["editorial", "modern", "biog"])
+@pytest.mark.parametrize("theme", ["editorial", "modern", "biog", "odssf"])
 @pytest.mark.parametrize("name,context,expected", list(cases()), ids=lambda value: value if isinstance(value, str) else None)
 def test_all_page_families_preserve_content_and_accessible_landmarks(theme, name, context, expected):
     original = deepcopy(context)
@@ -127,7 +127,7 @@ def test_biog_shell_ids_cannot_collide_with_valid_document_sections():
     landmarks = Landmarks()
     landmarks.feed(html)
     assert len(landmarks.ids) == len(set(landmarks.ids))
-@pytest.mark.parametrize("theme", ["editorial", "modern", "biog"])
+@pytest.mark.parametrize("theme", ["editorial", "modern", "biog", "odssf"])
 @pytest.mark.parametrize("kind", ["biography", "article", "product"])
 def test_document_text_is_escaped_and_optional_collections_may_be_empty(theme, kind):
     story = deepcopy(BIOGRAPHIES[0] if kind == "biography" else next(
@@ -146,7 +146,7 @@ def test_document_text_is_escaped_and_optional_collections_may_be_empty(theme, k
     assert ">None<" not in html
 
 
-@pytest.mark.parametrize("theme", ["editorial", "modern", "biog"])
+@pytest.mark.parametrize("theme", ["editorial", "modern", "biog", "odssf"])
 def test_catalog_empty_and_prompt_states_remain_actionable(theme):
     for prompt, expected in [(False, "No stories found"), (True, "Who are you curious about?")]:
         context = catalog_context([])
@@ -157,7 +157,7 @@ def test_catalog_empty_and_prompt_states_remain_actionable(theme):
         assert 'role="search"' in html and '<label for="search"' in html
 
 
-@pytest.mark.parametrize("theme", ["editorial", "modern", "biog"])
+@pytest.mark.parametrize("theme", ["editorial", "modern", "biog", "odssf"])
 def test_card_media_keeps_parent_routes_and_private_keys_out_of_html(theme):
     story = deepcopy(BIOGRAPHIES[0])
     story["cover"] = {"kind": "s3", "key": "private/site/media.jpg", "alt": "A portrait"}

@@ -1,5 +1,6 @@
 <div class="grid items-start gap-10 border-t border-ink/10 pt-9 pb-12 lg:grid-cols-[220px_1fr] lg:gap-16 lg:pt-12">
   <aside class="space-y-7 lg:sticky lg:top-8">
+    {% include '_content_sidebar_ad.html' %}
     <nav aria-label="In this {{ story.kind }}">
       <h2 class="text-[10px] font-semibold tracking-[1.7px] text-forest uppercase">In this {{ story.kind }}</h2>
       <ul class="mt-5 space-y-4 border-l border-ink/15 text-xs leading-5 text-muted">
@@ -43,6 +44,7 @@
     </section>
     {% endif %}
     {% if story.get('updated') %}<p class="mb-6 text-xs text-muted">Last updated <time datetime="{{ story.updated.date }}">{{ story.updated.label }}</time></p>{% endif %}
+    {% include '_content_below_ad.html' %}
     {% if story.sources %}
     <section class="border-t border-ink/10 pt-6" aria-labelledby="sources-heading">
       <h2 id="sources-heading" class="scroll-mt-8 text-[10px] font-semibold tracking-[1.7px] text-forest">SOURCES & FURTHER READING</h2>

@@ -1,0 +1,4 @@
+{% if story.kind == 'article' and story.slug not in ['about-us', 'privacy-policy', 'terms-of-use'] %}
+{% from '_affiliate.html' import affiliate with context %}
+{{ affiliate('https://amzn.to/2JvWOZy', 'trade-in-offer.jpg', 'Amazon Trade-In offer', 'article-profile') }}
+{% endif %}

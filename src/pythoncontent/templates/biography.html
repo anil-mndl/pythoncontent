@@ -40,6 +40,7 @@
 
         <div class="grid items-start gap-10 pt-10 pb-14 lg:grid-cols-[240px_1fr] lg:gap-20 lg:pt-14 lg:pb-18">
           <aside class="space-y-7{% if story.facts|length <= 4 %} lg:sticky lg:top-8{% endif %}" aria-label="Profile information">
+            {% block profile_ad %}{% endblock %}
             <section class="rounded-2xl border border-ink/10 bg-white/50 p-6" aria-labelledby="facts-heading">
               <h2 id="facts-heading" class="font-editorial text-2xl tracking-[-.5px]">Quick facts</h2>
               <dl class="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-1">
@@ -81,6 +82,7 @@
             {% if story.updated is defined %}
             <p class="mb-5 text-xs text-muted">Last updated <time datetime="{{ story.updated.date }}">{{ story.updated.label }}</time></p>
             {% endif %}
+            {% block below_content_ad %}{% endblock %}
             <section class="border-t border-ink/10 pt-6" aria-labelledby="sources-heading">
               <h2 id="sources-heading" class="text-[10px] font-semibold tracking-[1.7px] text-forest">SOURCES & FURTHER READING</h2>
               <ul class="mt-3 space-y-2">
@@ -100,4 +102,5 @@
           {% set media_parent_slug = story.slug %}{% for story in story.related %}{% set profile_number = loop.index %}{% include '_biography_card.html' %}{% endfor %}
         </div>
       </section>
+      {% block after_related_ad %}{% endblock %}
 {% endblock %}

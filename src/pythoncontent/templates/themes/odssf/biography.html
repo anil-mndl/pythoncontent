@@ -1,0 +1,5 @@
+{% extends 'shared/biography.html' %}
+{% from '_affiliate.html' import affiliate with context %}
+{% block profile_ad %}{{ affiliate('https://amzn.to/2uCr69U', 'amzn-join-prime.jpg', 'Join Amazon Prime', 'profile') }}{% endblock %}
+{% block below_content_ad %}{% include '_adsense.html' %}{% endblock %}
+{% block after_related_ad %}{{ affiliate('https://amzn.to/384GXvm', 'amzn-wed-registry.jpg', 'Amazon Wedding Registry', 'after-related') }}{% endblock %}

@@ -1,0 +1,3 @@
+{% if story.kind == 'article' and story.slug not in ['about-us', 'privacy-policy', 'terms-of-use'] %}
+{% include '_adsense.html' %}
+{% endif %}

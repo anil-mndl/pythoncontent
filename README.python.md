@@ -5,6 +5,33 @@ code lives in `src/pythoncontent/`. The homepage, catalog, search, category, and
 templates and locally compiled Tailwind CSS. Content detail pages select a
 biography, article, or product template using the content's `kind`.
 
+## Current local preview: ODSSF
+
+The local `.env.pythoncontent` selects the **odssf** theme (the editorial design
+with ODSSF's original publisher code) and PostgreSQL
+**`odssf-dev`**. The active source is **`odssf_new.sql`**, the newer native Laravel
+dump: 4,010 biographies, 79 articles and three static pages, with original content,
+version, fact, category and image relationships. Existing biography URLs are
+preserved by the repository's canonical slug and legacy alias handling.
+
+All 33 source tables and 30,151 rows are archived exactly in local PostgreSQL
+`odssf_new_20261201`, schema `odssf_source`; row counts and checksums were verified
+after reconnecting. The app uses the original eight site tables in `odssf-dev`,
+without JSONB document storage. Account records stay in the private local archive;
+the app copy omits accounts and clears content author foreign keys. Agent API key
+storage remains separate from the content import.
+
+The older `odssf.sql` import and its Yii conversion are historical. The previous
+Biog local environment remains in the ignored `.env.biog-local-backup-20261201`.
+Both SQL dumps, private environment files, and migration reports are Git-ignored.
+Reports are under `docs/pythoncontent/`.
+
+The dump supplies image references, not image files. Tested `twsl.prod` S3 URLs
+currently deny public access (HTTP 403); those portraits still require usable
+public assets. Imported text, facts and dates do not depend on that image access.
+
+Start the local site with the command below and open http://127.0.0.1:8001/.
+
 ## Per-domain databases, themes, and agent API
 
 One application now hosts two independently configured sites: Biog uses its
@@ -190,7 +217,22 @@ credentials, owner key, and allowlisted theme. Biog uses the existing DigitalOce
 database, dedicated password-authenticated login, and modern theme. The second
 site has nine public sample records for preview. Application relational schemas and
 page contexts are identical; no schema change is needed to switch themes.
-Available themes are `editorial` (the default), `modern`, and `biog`.
+Available themes are `editorial` (the default), `modern`, `biog`, and `odssf`.
+
+The `odssf` theme reuses the editorial Tailwind stylesheet and is dedicated to
+ODSSF. Select `"theme":"odssf"` on that site's `TENANTS` entry. It copies
+`laravelcontent/public/themes/odssf/views/` placements: analytics immediately after
+the opening body tag; publisher `ca-pub-5776933569691613`, slot `3893930489` below
+biography/article text and the modification date; the Prime banner before the
+biography facts, Wedding Registry banner after related biographies, and Trade-In
+banner in the article sidebar. Original banner files are bundled locally.
+Static policy/about pages retain analytics without advertising. The original
+automatic-ads include was commented out and remains inactive. No environment
+switches or credentials are needed for these theme-owned snippets.
+
+The copied analytics ID `UA-56819284-1` is retired Universal Analytics code;
+replace it with the site's GA4 tag for new measurement. ODSSF provider IDs do not
+appear in the shared editorial, modern, or Biog themes.
 The `biog` theme refreshes the original Biog blue-and-white design with responsive
 Tailwind layouts, compact fact links, and the existing biography content and media.
 Select it with `"theme":"biog"` on the Biog entry in `TENANTS`; other sites keep

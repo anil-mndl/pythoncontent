@@ -8,7 +8,7 @@ from types import MappingProxyType
 
 PACKAGE_DIR = Path(__file__).resolve().parent
 TEMPLATE_DIR = PACKAGE_DIR / "templates"
-THEME_IDS = frozenset({"editorial", "modern", "biog"})
+THEME_IDS = frozenset({"editorial", "modern", "biog", "odssf"})
 
 
 @dataclass(frozen=True)
@@ -21,7 +21,9 @@ class Theme:
 
 def _theme(theme_id: str) -> Theme:
     template_dir = TEMPLATE_DIR / "themes" / theme_id
-    css_path = f"themes/{theme_id}/site.css"
+    # ODSSF retains the editorial design with its own publisher templates.
+    style_id = "editorial" if theme_id == "odssf" else theme_id
+    css_path = f"themes/{style_id}/site.css"
     # Include the shared fallback and behavior in the page-cache namespace as
     # well as the selected theme's own templates and compiled styles.
     paths = [PACKAGE_DIR / "static" / css_path]

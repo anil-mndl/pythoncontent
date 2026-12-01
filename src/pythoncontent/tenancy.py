@@ -71,7 +71,7 @@ class Tenant(BaseModel):
     api_key_env: Annotated[str, Field(pattern=r"^[A-Z][A-Z0-9_]*$", max_length=100)]
     database_env_prefix: Annotated[str, Field(pattern=r"^[A-Z][A-Z0-9_]*$", max_length=100)] | None = None
     integrations_env_prefix: Annotated[str, Field(pattern=r"^[A-Z][A-Z0-9_]*$", max_length=100)] | None = None
-    theme: Literal["editorial", "modern", "biog"] = "editorial"
+    theme: Literal["editorial", "modern", "biog", "odssf"] = "editorial"
 
     @property
     def integrations_prefix(self) -> str:

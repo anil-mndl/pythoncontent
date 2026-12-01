@@ -12,3 +12,5 @@ frontend/node_modules/
 .DS_Store
 .idea/
 /docs/
+/odssf.sql
+/odssf_new.sql

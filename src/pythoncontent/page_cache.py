@@ -216,7 +216,8 @@ def request_bypasses_cache(headers, integrations=DISABLED_INTEGRATIONS) -> bool:
             public_cookie = (
                 cookie_name in _EDGE_COOKIES
                 or (integrations.analytics and
-                    (cookie_name == b'_ga' or re.fullmatch(rb'_ga_[A-Za-z0-9]+', cookie_name) is not None))
+                    (cookie_name in {b'_ga', b'_gid', b'_gat'}
+                     or re.fullmatch(rb'_ga_[A-Za-z0-9]+', cookie_name) is not None))
                 or (integrations.ads and cookie_name in {b'__gads', b'__gpi', b'__eoi', b'__gpi_opt_out'})
             )
             if (not separator or not public_cookie
