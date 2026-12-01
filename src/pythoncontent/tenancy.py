@@ -172,6 +172,13 @@ class TenantMiddleware:
             path = scope.get('path', '').rstrip('/')
             listing = path in {'/api/content', '/api/biographies'}
             policy_headers = scope.get('headers', ())
+            if not path.startswith('/api/'):
+                # Public reading pages never personalize catalog data by cookie.
+                # A browser reload or an old Laravel session may bypass rendered
+                # HTML, but must not rebuild the entire relational catalog.
+                # Keep explicit API credentials on the fresh-read path.
+                policy_headers = [(key, value) for key, value in policy_headers
+                                  if key.lower() not in {b'cookie', b'cache-control', b'pragma'}]
             if listing:
                 # Authentication still runs on every API call; these listings
                 # contain only the same published public catalog. Keep agent

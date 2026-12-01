@@ -150,10 +150,68 @@ def test_middleware_uses_shared_reads_for_pages_and_search_but_fresh_edit_reads(
         assert client.get('/api/content/biography/person').json() == {'public':False}
         assert client.get('/health').json() == {'public':False}
         assert client.post('/probe').json() == {'public':False}
-        assert client.get('/probe', headers={'Cache-Control':'no-cache'}).json() == {'public':False}
-        assert client.get('/probe', headers={'Pragma':'no-cache'}).json() == {'public':False}
+        assert client.get('/probe', headers={'Cache-Control':'no-cache'}).json() == {'public':True}
+        assert client.get('/probe', headers={'Pragma':'no-cache'}).json() == {'public':True}
         assert client.get('/probe', headers={'Authorization':'Bearer preview'}).json() == {'public':False}
+        assert client.get('/probe', headers={'X-API-Key':'preview','Cookie':'consent=accepted'}).json() == {'public':False}
         assert client.get('/api/content', headers={'Authorization':'Bearer agent','Cache-Control':'no-cache'}).json() == {'public':False}
+
+
+@pytest.mark.parametrize('headers', [
+    {'Cookie': 'laravel_session=old-session; XSRF-TOKEN=old-token'},
+    {'Cookie': 'consent=accepted'},
+    {'Cache-Control': 'no-cache'},
+    {'Pragma': 'no-cache'},
+])
+def test_html_bypass_reuses_public_catalog_without_reloading_all_content(source, monkeypatch, headers):
+    import asyncio
+    from types import SimpleNamespace
+    import httpx
+    from fastapi import FastAPI, Request
+    from fastapi.responses import HTMLResponse
+    from pythoncontent.page_cache import PageCache, PageCacheMiddleware
+    from pythoncontent.tenancy import TenantMiddleware, TenantRegistry
+
+    _, factory, _ = source
+    repo = LegacyPostgresDatabase(factory)
+    reads = []
+    original = LegacyPostgresDatabase._read
+    def counted(self, session):
+        reads.append(True)
+        return original(self, session)
+    monkeypatch.setattr(LegacyPostgresDatabase, '_read', counted)
+    application = FastAPI()
+    application.state.tenants = TenantRegistry.from_json('[{"id":"default","name":"Biog","domains":["testserver"]}]')
+    application.state.site_runtimes = SimpleNamespace(get=lambda _:SimpleNamespace(database=repo,agent_keys=None,theme='biog'))
+    application.state.page_cache = PageCache()
+    application.add_middleware(PageCacheMiddleware)
+    application.add_middleware(TenantMiddleware)
+    renders = []
+    @application.get('/search')
+    async def search(request: Request):
+        renders.append(True)
+        return HTMLResponse(request.state.database.browse(query='Old').items[0]['name'])
+    @application.get('/api/content/biography/old-person')
+    async def edit_read(request: Request):
+        return request.state.database.get_by_slug('old-person')
+
+    async def check():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=application),base_url='http://testserver') as client:
+            assert (await client.get('/search')).text == 'Old Person'
+            for _ in range(2):
+                response = await client.get('/search', headers=headers)
+                assert response.status_code == 200 and response.text == 'Old Person'
+                assert response.headers['X-Page-Cache'] == 'BYPASS'
+            assert len(renders) == 3
+            assert len(reads) == 1
+            # Editing detail reads must still consult the database every time.
+            for _ in range(2):
+                assert (await client.get('/api/content/biography/old-person',headers=headers)).status_code == 200
+            assert len(reads) == 3
+    try:
+        asyncio.run(check())
+    finally:
+        repo.close_public_cache()
 
 
 def test_prepared_catalog_preserves_search_sort_category_and_summary_semantics():

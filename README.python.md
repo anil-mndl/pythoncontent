@@ -275,8 +275,11 @@ Committed API writes invalidate the shared data snapshot immediately, alongside
 the targeted HTML invalidation below. Editing API detail reads and transactional
 ETag checks continue reading current database rows. Search/list APIs still perform
 authentication on every call; only their published catalog data is shared, not
-their authenticated JSON responses. Explicit cache-bypass requests read fresh
-data. Native Laravel/SQL changes appear after data refresh; already rendered HTML
+their authenticated JSON responses. Public reading pages reuse the published
+catalog even when cookies or browser reload headers bypass rendered HTML; those
+pages do not personalize catalog data. Credential-bearing page requests and
+editing detail reads still use fresh data, as do cache-bypassed API list requests.
+Native Laravel/SQL changes appear after data refresh; already rendered HTML
 keeps its independent lifetime described below.
 
 Public HTML pages are rendered once and stored as complete response bytes and
