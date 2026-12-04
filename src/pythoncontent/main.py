@@ -35,6 +35,7 @@ from pythoncontent.content_pages import render_detail, router as content_pages_r
 from pythoncontent.content_api import router as content_api_router
 from pythoncontent.link_discovery_api import router as link_discovery_router
 from pythoncontent.editorial_api import router as editorial_router
+from pythoncontent.wikidata_api import router as wikidata_router
 from pythoncontent.content_listing import article_previews, router as content_listing_router
 
 load_environment()
@@ -235,7 +236,7 @@ def create_app(*, tenants=None, site_runtimes=None, environ=None):
         return JSONResponse({'detail':'Site database is unavailable'}, status_code=503)
 
     for router in (legacy_frontend_router, discovery_router, public_router, content_listing_router, editing_router, upload_router,
-                   link_discovery_router, editorial_router, content_api_router, agent_router, agent_public_router, media_router):
+                   link_discovery_router, editorial_router, wikidata_router, content_api_router, agent_router, agent_public_router, media_router):
         application.include_router(router)
     application.mount('/static', StaticFiles(directory=Path(__file__).resolve().parent / 'static'), name='static')
     application.include_router(pages)

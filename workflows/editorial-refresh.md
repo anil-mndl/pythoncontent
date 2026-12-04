@@ -20,8 +20,11 @@ Example invocation: “Run `workflows/editorial-refresh.md` for `biog`.” An ex
 `publish=false` means prepare a researched proposal without sending a write.
 Creating this workflow does not schedule it, start an agent, or edit live content.
 The executing agent needs web research, private environment-file access, an HTTP
-client and JSON Schema validation. If it cannot research sources or validate
-documents, stop without publishing and report the missing capability.
+client and JSON Schema validation. Keyword research must follow
+[semrush.md](semrush.md), including its private key location and shared maximum
+of one SEMrush request per second. If it cannot research sources, complete the
+required keyword research or validate documents, stop without publishing and
+report the missing capability.
 
 ## 1. Bind the site and verify the API
 
@@ -119,7 +122,31 @@ career events, awards, statistics, relationships, dated estimates and claims of
 For articles, also check definitions, chronology and the accuracy of practical
 advice. Separate historical statements from present-day facts.
 
-## 4. Research real sources
+For biography quick facts with a known Q-ID, follow [wikidata.md](wikidata.md)
+and call `GET /api/wikidata/{qid}` on the same site. Verify the item matches the
+subject, review statement references, ranks, date precision, quantity units and
+historical qualifiers, then merge only supported useful facts. Preserve verified
+existing facts missing from Wikidata. The lookup is read-only; publishing still
+uses the existing biography editing API and all workflow checks below.
+
+## 4. Research keyword intent with SEMrush
+
+Read and follow [semrush.md](semrush.md) before making any SEMrush calls. Use the
+saved `SEMRUSH_KEY_V3` privately and enforce the shared rate limit: one request
+at a time, with at least one full second after completion before the next starts,
+including retries. Do not run parallel keyword requests.
+
+Research the selected subject's name/topic and useful related questions in the
+target market. Record returned metrics, intent and the chosen primary/supporting
+terms. Use those findings to identify reader needs and guide headings and SEO
+wording. Historical queue hits select the article; SEMrush keyword estimates
+inform the edit. Neither replaces verification of factual claims.
+
+If this required research is unavailable, prepare a factual-editing proposal and
+report the blocker without automatic publication. Never invent keyword metrics
+or describe an edit as SEMrush-optimized when no research was completed.
+
+## 5. Research real sources
 
 Browse the actual supporting pages. Prefer official records, institutional
 biographies, company filings, award records, original interviews and reputable
@@ -142,7 +169,7 @@ someone is alive/dead based on silence. Write original prose from verified facts
 do not copy a source's article or structure wholesale. Quote sparingly and with
 attribution. Never claim to have opened or verified a source you could not read.
 
-## 5. Make a substantive editorial improvement
+## 6. Make a substantive editorial improvement
 
 Improve the opening so readers quickly understand the subject and why it matters.
 Use descriptive sections, a clear chronology where appropriate, concrete
@@ -159,24 +186,26 @@ Preserve unchanged cover/media, gallery, tags, related entries and unrelated
 fields. Prefer existing section IDs when their sections remain, to preserve
 anchors. Never fabricate reviewer identities or credentials.
 
-Keep working sources that support retained claims. Add actually verified sources
-in the schema's real shape:
+Keep verified research references, source dates and claim decisions in the
+private research ledger and the agent's final report. Do not append a public
+"Sources & further reading", bibliography or research-notes section to the
+article. Send the required `sources` field as an empty array (`"sources": []`)
+for content refreshed by this workflow so the theme does not render that list.
+When removing an existing list, first retain its useful references in the
+research ledger and preserve supporting inline citations.
 
-```json
-{"name": "Descriptive source title or publisher", "url": "https://example.org/verified-page"}
-```
-
-The URL above illustrates structure, not evidence. Do not publish placeholder
-sources. Link consequential claims to supporting sources in context using
-`sections[].links` where helpful; a bibliography alone must not disguise which
-source supports a claim. Record access/source dates in the research ledger, not
-invented fields outside the schema.
+Link consequential claims to supporting sources in context using
+`sections[].links` where helpful. Preserve valid inline source links when their
+supporting text survives the edit, and recompute offsets for rewritten text.
+Do not publish placeholder sources, internal keyword-research tables or agent
+research notes as article content. This presentation preference does not reduce
+the requirement to verify claims against reliable sources.
 
 If no material factual correction or meaningful reader benefit is found, skip
 without writing or changing the update date. A new date, longer text, extra
 keywords or cosmetic rephrasing alone do not justify publication.
 
-## 6. Add and preserve contextual links
+## 7. Add and preserve contextual links
 
 Follow [internal-link-building.md](internal-link-building.md). Search several
 relevant name/topic variations with `POST /api/content/link-candidates`, supplying
@@ -191,10 +220,12 @@ and start, ensure bounds, and avoid overlaps and self-links. Validate selected
 internal targets fresh using `POST /api/content/validate-links` immediately before
 publication; drop or correct invalid targets. Never invent a destination slug.
 
-## 7. Check quality, eligibility and conflicts before publishing
+## 8. Check quality, eligibility and conflicts before publishing
 
 Every automatic publication must pass these checks:
 
+- SEMrush keyword research was completed under [semrush.md](semrush.md), with
+  the market, research date, returned metrics and selected terms recorded.
 - The research ledger supports all material changes and no high-impact factual
   uncertainty remains. New prose adds clear reader value.
 - The complete proposed document validates against the live JSON Schema.
@@ -224,7 +255,7 @@ an exclusive lock or transactional eligibility guarantee.
 If `publish=false`, stop here with the researched proposal and change report.
 Otherwise publish once the checks pass; do not ask for routine approval again.
 
-## 8. Save with the existing editing API
+## 9. Save with the existing editing API
 
 ```http
 PATCH /api/content/{kind}/{slug}
@@ -257,7 +288,7 @@ is unchanged, at most one retry with the same precondition is allowed after
 fresh checks. If its outcome cannot be established, stop further writes and
 report “save outcome unknown”; do not risk repeatedly editing the same article.
 
-## 9. Verify the result and report it
+## 10. Verify the result and report it
 
 Read the saved API document and its public canonical page. Confirm the intended
 facts, source links, updated date and readable body actually appear; inspect for
@@ -275,6 +306,8 @@ Return a concise report containing:
   label popularity as historical and distinguish it from traffic analytics.
 - Before/after editorial date and the meaningful corrections or reader benefits.
 - Key source links, unresolved questions and any capability or verification gap.
+- SEMrush research market/date, selected primary and supporting keywords, and
+  relevant returned metrics; explain how these improved the article's usefulness.
 - Counts inspected, updated, skipped and failed, with brief reasons.
 
 When no change is warranted, say so plainly. Do not expose environment contents,

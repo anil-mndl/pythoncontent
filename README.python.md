@@ -200,6 +200,14 @@ and public-page verification. It requires the new API to be deployed; creating
 the workflow does not schedule an agent or change live articles. See the
 [workflow catalog](workflows/README.md).
 
+Authenticated `GET /api/wikidata/{qid}` ports Avocado's Wikidata quick-fact
+mappings. It returns readable key/value data, biography-ready `facts`, statement
+context and warnings for an agent to review. Linked entity labels are fetched in
+batches, dates retain precision and quantities retain their units. The endpoint
+requires `content:read` and never modifies site content. Apply selected facts
+separately with the existing conditional PATCH and `content:update`, preserving
+verified facts already on the page. See [Wikidata instructions](workflows/wikidata.md).
+
 `/docs` provides an **Authorize** button and typed schemas for every endpoint.
 An unconfigured server returns 503 for protected endpoints; missing or invalid
 client keys return 401. Public biography reads and frontend pages need no key.
