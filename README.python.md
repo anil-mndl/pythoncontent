@@ -172,6 +172,34 @@ to a private random value. Restart the server after changing the file.
 Authenticate management and editing requests with `X-API-Key` or `Authorization: Bearer`.
 Owner-issued agent keys have explicit read/create/update/delete scopes, expiration,
 rotation and revocation. See [agent instructions and key management](docs/pythoncontent/agent-api.md).
+
+Agents can discover internal-link targets with authenticated read-only
+`POST /api/content/link-candidates` (up to ten query variations) and recheck current
+destinations with `POST /api/content/validate-links` (up to 100 targets). Both use
+`content:read`. Discovery ranks names, aliases, keywords, summaries and body matches
+across biographies/articles, with products available explicitly. It reuses the
+in-memory published catalog without database indexes; validation reads fresh data.
+See [the internal-link-building workflow](workflows/internal-link-building.md) for
+request examples, result interpretation, link offsets and safe updates.
+
+The [editorial refresh workflow](workflows/editorial-refresh.md) gives a research
+agent a complete process for fact-checking, improving and publishing existing
+biographies/articles. Invoke it with a site, for example: “Run
+`workflows/editorial-refresh.md` for `biog`.” It uses `.env.biog` or `.env.odssf`,
+requires `content:read` and `content:update`, and defaults to one substantive
+automatic update per run, selecting from up to 20 candidates unchanged for more
+than 180 days. Set `publish=false` to prepare a proposal without saving.
+
+Authenticated `GET /api/content/refresh-candidates?stale_days=180&limit=20` ranks
+eligible content by imported historical `content.hits`; these are not current
+traffic analytics. Unknown popularity/dates are not guessed. Before publishing,
+repeat the request with the exact `kind`, `slug` and `fresh=true` to recheck native
+eligibility outside the cached catalog, then save with the original strong ETag.
+The workflow includes source verification, contextual links, conflict handling
+and public-page verification. It requires the new API to be deployed; creating
+the workflow does not schedule an agent or change live articles. See the
+[workflow catalog](workflows/README.md).
+
 `/docs` provides an **Authorize** button and typed schemas for every endpoint.
 An unconfigured server returns 503 for protected endpoints; missing or invalid
 client keys return 401. Public biography reads and frontend pages need no key.

@@ -5,13 +5,15 @@ from copy import deepcopy
 
 from pythoncontent.catalog import CatalogPage, CategoryCount, card_payload, category_slug, searchable_text, search_terms
 from pythoncontent.database import _summary_page, _validate_summary_options
+from pythoncontent.editorial_queue import EditorialQueue
 from pythoncontent.legacy_urls import FactAliases
 
 
 class PublicCatalog:
     """Own one projection internally; copy only records returned to callers."""
 
-    def __init__(self, projection, *, category_aliases=()):
+    def __init__(self, projection, *, category_aliases=(), discovery_metadata=None,
+                 editorial_records=(), popularity_available=False):
         documents, aliases = projection
         self._documents = [document for _, document in documents]
         self._identities = {(document['kind'], document['slug']): document for document in self._documents}
@@ -38,6 +40,19 @@ class PublicCatalog:
             'category':document.get('category', ''), 'summary':document.get('summary', ''),
         } for document in self._documents), key=lambda item:(item['title'].casefold(), item['kind'], item['slug']))
         self._summary_search = [' '.join(item.values()).casefold() for item in self._summaries]
+        self._discovery_metadata = discovery_metadata or {}
+        self._link_discovery = None
+        self._editorial_queue = EditorialQueue(editorial_records, popularity_available=popularity_available)
+
+    def editorial_queue(self):
+        return self._editorial_queue
+
+    def link_discovery(self):
+        if self._link_discovery is None:
+            from pythoncontent.link_discovery import LinkDiscovery
+            aliases = [dict(target, path=path) for path, target in self._aliases.items()]
+            self._link_discovery = LinkDiscovery(self._documents, aliases=aliases, metadata=self._discovery_metadata)
+        return self._link_discovery
 
     def list_content(self, kind=None):
         return deepcopy([document for document in self._documents if kind is None or document['kind'] == kind])

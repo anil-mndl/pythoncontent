@@ -62,6 +62,20 @@ def test_reads_existing_rows_without_copying_or_rewriting_and_hides_unpublished(
     assert db.get_alias('/' + payload['slug']) is None
 
 
+@pytest.mark.parametrize(('body', 'second_page'), [('', ''), ('<iframe>Hidden only</iframe>', ''),
+    ('<svg>Hidden only</svg>', ''), ('<form>Hidden only</form>', ''), ('<script>', 'Hidden script continuation')])
+def test_link_discovery_excludes_synthesized_body_fallback(source, body, second_page):
+    engine, factory, table, payload = source
+    db = repository(factory)
+    assert db.link_discovery().candidates([payload['name']])['count'] == 1
+    with engine.begin() as connection:
+        row = dict(connection.execute(select(table)).mappings().one())
+        native = dict(row['document'], body_html=body, body_html_page_1=second_page, summary='Only a fallback summary')
+        connection.execute(update(table).values(document=native))
+    assert db.link_discovery().candidates([payload['name']])['count'] == 0
+    assert db.link_discovery().validate([{'kind': payload['kind'], 'slug': payload['slug']}])['results'][0]['reason'] == 'not_linkable'
+
+
 @pytest.mark.parametrize('payload', [deepcopy(BIOGRAPHIES[1]), *sample_type_documents().values()])
 def test_typed_roundtrip_original_table_identity_and_soft_delete(source, payload):
     engine, factory, table, _ = source

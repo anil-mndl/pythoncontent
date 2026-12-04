@@ -189,6 +189,12 @@ class MockDatabase:
             return [validated_document(data) for data in self.documents.values()
                     if kind is None or data["kind"] == kind]
 
+    def link_discovery(self):
+        from pythoncontent.link_discovery import LinkDiscovery
+        with self._lock:
+            aliases = [dict(target, path=path) for path, target in self._aliases.get(self.tenant_id, {}).items()]
+            return LinkDiscovery(self.list_content(), aliases=aliases)
+
     def category_counts(self) -> list[CategoryCount]:
         counts: dict[str, int] = {}
         with self._lock:

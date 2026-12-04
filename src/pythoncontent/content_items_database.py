@@ -13,6 +13,7 @@ from pythoncontent.content_item_codec import encode_content_item, project_conten
 from pythoncontent.content_schema import validated_document
 from pythoncontent.content_versions import ContentAlreadyExists, ContentNotFound, ContentPreconditionFailed, document_etag
 from pythoncontent.database import MockDatabase, _validate_alias_path, _validate_kind, _validate_tenant_id, _validated_biography
+from pythoncontent.legacy_documents import _Body
 
 
 class ContentItemsDatabase:
@@ -74,6 +75,22 @@ class ContentItemsDatabase:
         if kind is not None:
             _validate_kind(kind)
         return [document for document in self._snapshot() if kind is None or document['kind'] == kind]
+
+    def link_discovery(self):
+        from pythoncontent.link_discovery import LinkDiscovery
+        documents, metadata = [], {}
+        with self.session_factory() as session:
+            table = self._reflect(session)
+            rows = session.execute(select(table).where(table.c.is_published.is_(True))).mappings()
+            for row in rows:
+                document = project_content_item(row)
+                documents.append(document)
+                raw = row['document']
+                metadata[(document['kind'], document['slug'])] = {
+                    'linkable': bool(_Body().finish('\n'.join(str(raw.get(field) or '') for field in ('body_html', 'body_html_page_1')))[0]),
+                    'published_at': row.get('published_at'), 'updated_at': row.get('updated_at'),
+                }
+        return LinkDiscovery(documents, metadata=metadata)
 
     def get_content(self, kind, slug):
         _validate_kind(kind)

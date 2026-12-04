@@ -21,9 +21,10 @@ from sqlalchemy.orm import Session
 from pythoncontent.content_schema import CONTENT_MODELS, validated_document
 from pythoncontent.content_versions import ContentAlreadyExists, ContentNotFound, ContentPreconditionFailed, document_etag
 from pythoncontent.database import _validate_alias_path, _validate_kind, _validate_tenant_id, _validated_biography
-from pythoncontent.legacy_documents import convert_legacy
+from pythoncontent.legacy_documents import _Body, convert_legacy
 from pythoncontent.public_catalog import PublicCatalog
 from pythoncontent.read_cache import PublicReadCache
+from pythoncontent.link_discovery import plain_text
 
 _TABLES = ('content', 'version', 'attribute', 'attributekey', 'image', 'tag', 'content_tag')
 _META = '__pythoncontent_v1__'
@@ -104,14 +105,40 @@ class LegacyPostgresDatabase:
             rows = self._read(session)
             projection = self._project(rows)
             native = {row['id']: row for row in rows['content']}
+            versions = {}
+            for version in rows['version']:
+                if version.get('status') not in (1, True, '1'):
+                    continue
+                current = versions.get(version['content_id'], {})
+                if (str(version.get('created') or ''), version['id']) > (str(current.get('created') or ''), current.get('id', 0)):
+                    versions[version['content_id']] = version
             category_aliases = []
+            discovery_metadata = {}
+            editorial_records = []
             for identifier, document in projection[0]:
+                row = native[identifier]
+                version = versions.get(identifier, {})
+                discovery_metadata[(document['kind'], document['slug'])] = {
+                    'aliases': [str(row.get('uuid') or '').replace('_', ' '), row.get('seoTitle') or ''],
+                    'keywords': [word.strip() for word in plain_text(row.get('keywords')).split(',') if word.strip()],
+                    'published_at': row.get('created'),
+                    'linkable': bool(_Body().finish(version.get('detail') or version.get('markdown'))[0]),
+                }
+                editorial_records.append({
+                    'kind': document['kind'], 'slug': document['slug'],
+                    'title': document.get('title', document.get('name', '')),
+                    'hits': row.get('hits'), 'locked': row.get('locked'), 'no_index': row.get('noIndex'),
+                    'updated_at': document.get('updated', {}).get('date'), 'approved_at': version.get('created'),
+                    'linkable': discovery_metadata[(document['kind'], document['slug'])]['linkable'],
+                })
                 if document['kind'] != 'biography':
                     continue
                 category = native.get(native[identifier].get('content_category_id'), {})
                 if category.get('type') == 'category' and not category.get('deleted_at'):
                     category_aliases.append((category.get('seoUrl'), document['category']))
-            return PublicCatalog(projection, category_aliases=category_aliases)
+            return PublicCatalog(projection, category_aliases=category_aliases, discovery_metadata=discovery_metadata,
+                                 editorial_records=editorial_records,
+                                 popularity_available=self._tables is not None and 'hits' in self._tables['content'].c)
 
     def _snapshot(self):
         if self._request_scope and self._request_projection is not None:
@@ -231,6 +258,12 @@ class LegacyPostgresDatabase:
         if kind is not None:
             _validate_kind(kind)
         return self._snapshot().list_content(kind)
+
+    def link_discovery(self):
+        return self._snapshot().link_discovery()
+
+    def editorial_queue(self):
+        return self._snapshot().editorial_queue()
 
     def get_content(self, kind, slug):
         _validate_kind(kind)
