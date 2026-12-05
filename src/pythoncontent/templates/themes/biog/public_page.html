@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% import '_biog_ui.html' as ui %}
+{% block title %}{{ page.title }} | {{ site_theme.name }}{% endblock %}
+{% block description %}{{ page.description }}{% endblock %}
+{% block main %}
+<header class="biog-page-head">
+  <div class="biog-container pb-12 sm:pb-14">
+    {{ ui.breadcrumb([('Home', '/'), (page.title, none)]) }}
+    <p class="biog-eyebrow mt-10">{{ page.eyebrow }}</p>
+    <h1 class="biog-title mt-3 max-w-3xl wrap-anywhere">{{ page.heading }}</h1>
+    <p class="biog-lead mt-4 max-w-2xl">{{ page.intro }}</p>
+  </div>
+</header>
+<div class="biog-container grid items-start gap-12 pt-12 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-20">
+  <aside class="order-2 lg:sticky lg:top-28 lg:order-1">
+    <p class="mb-3 px-3 text-xs font-semibold tracking-[.08em] text-muted uppercase">{{ site_theme.name }}</p>
+    <nav aria-label="Related pages" class="flex flex-col gap-0.5">
+      {% for label, href, title in [('About', url_for('about'), 'About the collection'), ('Contact', url_for('contact'), 'Contact'), ('Terms of use', url_for('terms_page'), 'Terms of use'), ('Privacy policy', url_for('privacy_page'), 'Privacy policy')] %}
+      <a href="{{ href }}" {% if page.title == title %}aria-current="page"{% endif %} class="rounded-lg px-3 py-2 text-[0.9375rem] font-medium transition-colors {% if page.title == title %}bg-tint text-forest{% else %}text-body hover:bg-mist hover:text-ink{% endif %}">{{ label }}</a>
+      {% endfor %}
+    </nav>
+    <a href="{{ url_for('biography_index') }}" class="biog-link mt-6 px-3 text-sm">Explore the biographies{{ ui.icon('arrow', 'size-4') }}</a>
+  </aside>
+  <article class="order-1 min-w-0 max-w-3xl lg:order-2" aria-label="{{ page.title }}">
+    {% block reading_content %}
+    {% if page.preview %}
+    <div class="mb-10 flex gap-4 rounded-2xl border border-[#f0d9a8] bg-[#fdf8ec] p-5 sm:p-6" role="note"><span class="grid size-9 shrink-0 place-items-center rounded-lg bg-white text-[#8a5a00] ring-1 ring-[#f0d9a8]">{{ ui.icon('flag', 'size-4') }}</span><div><h2 class="font-semibold text-ink">Preview policy</h2><p class="mt-1 text-[0.9375rem] leading-7 text-muted">This is preview content awaiting final publisher-provided copy. It is not a final policy.</p></div></div>
+    {% endif %}
+    <div class="biog-prose">
+    {% for section in page.sections %}
+      <section aria-labelledby="support-section-{{ loop.index }}"><h2 id="support-section-{{ loop.index }}">{{ section.title }}</h2>{% for paragraph in section.paragraphs %}<p>{{ paragraph }}</p>{% endfor %}</section>
+    {% endfor %}
+    </div>
+    {% endblock %}
+  </article>
+</div>
+{% endblock %}

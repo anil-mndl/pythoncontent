@@ -1,41 +1,177 @@
 @import "../styles.css";
 
+/*
+ * Biog — a reference-grade biography publication.
+ * Navy ink, a single confident brand blue, generous whitespace and a strict
+ * type scale. Templates use the component classes below; shared fallback
+ * templates are normalised at the end of the file.
+ */
+
 @theme {
   --color-paper: #ffffff;
-  --color-ink: #172d44;
-  --color-forest: #2463a6;
-  --color-muted: #566779;
-  --color-mist: #f1f6fb;
-  --font-sans: "Inter", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-  --font-editorial: "Inter", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --color-ink: #0b1b30;
+  --color-body: #2a394c;
+  --color-muted: #5b687a;
+  --color-forest: #1c58a4;
+  --color-brand-dark: #154781;
+  --color-deep: #0a1f3b;
+  --color-tint: #ecf2fb;
+  --color-mist: #f5f7fa;
+  --color-line: #e3e8ee;
+  --color-line-strong: #cfd7e1;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-editorial: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --shadow-card: 0 1px 2px rgb(11 27 48 / .04);
+  --shadow-lift: 0 12px 32px -12px rgb(11 27 48 / .18), 0 2px 6px -2px rgb(11 27 48 / .06);
+  --shadow-panel: 0 24px 60px -24px rgb(11 27 48 / .22), 0 2px 8px -2px rgb(11 27 48 / .05);
 }
 
 @layer base {
-  ::selection { background: #d4e7fc; }
-  :focus-visible { outline: 3px solid #2463a6; outline-offset: 4px; }
-  select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%232463a6' stroke-width='1.5'%3E%3Cpath d='m5 7 5 5 5-5'/%3E%3C/svg%3E"); background-position: right .7rem center; background-repeat: no-repeat; background-size: 1rem; padding-right: 2.25rem; }
+  html { scroll-padding-top: 6rem; text-rendering: optimizeLegibility; }
+  body { font-feature-settings: "kern", "liga", "calt"; }
+  ::selection { background: #cfe0f7; color: #0b1b30; }
+  :focus-visible { outline: 2px solid #1c58a4; outline-offset: 3px; border-radius: 4px; }
+  select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%235b687a' stroke-width='1.6'%3E%3Cpath d='m6 8 4 4 4-4'/%3E%3C/svg%3E"); background-position: right .65rem center; background-repeat: no-repeat; background-size: 1rem; padding-right: 2.25rem; }
+  input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
+  summary { list-style: none; }
+  summary::-webkit-details-marker { display: none; }
 }
 
 @layer components {
-  .biog-brand { @apply inline-flex items-center gap-2.5 text-3xl font-bold tracking-tight text-forest; }
-  .biog-button { @apply inline-flex min-h-11 items-center justify-center rounded-lg bg-forest px-5 py-3 text-sm font-semibold text-white transition hover:bg-ink; }
-  .biog-outline { @apply inline-flex min-h-11 items-center justify-center rounded-lg border border-forest/25 bg-white px-5 py-3 text-sm font-semibold text-forest transition hover:bg-mist; }
-  .biog-eyebrow { @apply text-sm font-semibold tracking-widest text-forest uppercase; }
-  .biog-breadcrumb { @apply flex flex-wrap items-center gap-2 py-6 text-sm text-muted; }
-  .biog-fact-values { @apply flex flex-wrap gap-2; }
-  .biog-fact-values a { @apply inline-block rounded-md border border-forest/15 bg-mist px-2.5 py-1 text-sm leading-6 text-forest transition hover:border-forest/40 hover:bg-blue-100; }
-  .biog-prose p { @apply mt-4 text-base leading-8 text-muted; overflow-wrap: anywhere; }
-  .biog-prose h2 { @apply text-2xl font-semibold leading-snug tracking-tight text-ink; }
-  .biog-site .font-editorial { font-style: normal; letter-spacing: -.025em; }
-  .biog-site .text-xs { font-size: .875rem; line-height: 1.5rem; }
-  .biog-site .text-sm { font-size: 1rem; }
-  .biog-site [class~="text-[8px]"], .biog-site [class~="text-[9px]"], .biog-site [class~="text-[10px]"], .biog-site [class~="text-[11px]"] { font-size: .875rem; letter-spacing: .04em; }
-  .biog-site [class*="bg-[#edf0e6]"], .biog-site [class*="bg-[#e4eadb]"] { background-color: #f1f6fb; }
+  /* Layout ---------------------------------------------------------------- */
+  .biog-container { @apply mx-auto w-full max-w-7xl px-5 sm:px-8; }
+  .biog-section { @apply py-14 sm:py-20; }
+
+  /* Brand ----------------------------------------------------------------- */
+  .biog-brand { @apply inline-flex shrink-0 items-center gap-2.5 text-[1.375rem] leading-none font-bold tracking-[-.03em] text-ink; }
+  .biog-brand-mark { @apply grid size-9 place-items-center rounded-[10px] bg-forest text-white shadow-[inset_0_-2px_0_rgb(0_0_0/.12)]; }
+  .biog-brand-tld { @apply font-medium text-muted; }
+
+  /* Header ---------------------------------------------------------------- */
+  .biog-header { @apply sticky top-0 z-40 border-b border-line bg-white/90 backdrop-blur-md supports-[backdrop-filter]:bg-white/80; }
+  .biog-header-inner { @apply flex h-16 items-center gap-6 lg:h-[4.5rem] lg:gap-10; }
+  .biog-nav { @apply hidden items-center gap-1 lg:flex; }
+  .biog-nav a { @apply relative rounded-lg px-3 py-2 text-[0.9375rem] font-medium text-body transition-colors hover:bg-mist hover:text-ink; }
+  .biog-nav a.is-active { @apply text-ink; }
+  .biog-nav a.is-active::after { content: ""; @apply absolute inset-x-3 -bottom-[1.15rem] h-0.5 rounded-full bg-forest; }
+  .biog-header-search { @apply relative ml-auto hidden w-64 items-center lg:flex xl:w-80; }
+  .biog-header-search input { @apply h-10 w-full rounded-full border border-line bg-mist pr-10 pl-10 text-[0.9375rem] text-ink transition placeholder:text-muted hover:border-line-strong focus:border-forest focus:bg-white focus:outline-none focus:ring-4 focus:ring-forest/10; }
+  .biog-icon-button { @apply inline-flex size-10 items-center justify-center rounded-full text-body transition hover:bg-mist hover:text-ink; }
+  .biog-menu-panel { @apply absolute inset-x-0 top-full border-b border-line bg-white shadow-[var(--shadow-panel)]; }
+  .biog-menu-panel a { @apply flex items-center justify-between rounded-lg px-3 py-3 text-base font-medium text-ink hover:bg-mist; }
+
+  /* Type ------------------------------------------------------------------ */
+  .biog-eyebrow { @apply text-[0.8125rem] font-semibold tracking-[.08em] text-forest uppercase; }
+  .biog-kicker { @apply inline-flex items-center gap-2 rounded-full border border-forest/15 bg-tint px-3 py-1 text-[0.8125rem] font-semibold text-forest; }
+  .biog-display { @apply text-[clamp(2.5rem,5vw,3.75rem)] leading-[1.04] font-bold tracking-[-.04em] text-ink; }
+  .biog-title { @apply text-[clamp(2rem,3.6vw,2.875rem)] leading-[1.1] font-bold tracking-[-.035em] text-ink; }
+  .biog-h2 { @apply text-[1.625rem] leading-tight font-bold tracking-[-.03em] text-ink sm:text-[1.875rem]; }
+  .biog-h3 { @apply text-lg leading-snug font-semibold tracking-[-.015em] text-ink; }
+  .biog-lead { @apply text-lg leading-8 text-muted sm:text-[1.1875rem]; }
+  .biog-meta { @apply text-sm text-muted; }
+
+  /* Buttons & links ------------------------------------------------------- */
+  .biog-button { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-forest px-5 py-2.5 text-[0.9375rem] font-semibold text-white shadow-[inset_0_-1px_0_rgb(0_0_0/.15),0_1px_2px_rgb(11_27_48/.12)] transition hover:bg-brand-dark; }
+  .biog-outline { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line-strong bg-white px-5 py-2.5 text-[0.9375rem] font-semibold text-ink shadow-[var(--shadow-card)] transition hover:border-ink/30 hover:bg-mist; }
+  .biog-button-light { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white px-5 py-2.5 text-[0.9375rem] font-semibold text-deep transition hover:bg-tint; }
+  .biog-button-ghost { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/20 px-5 py-2.5 text-[0.9375rem] font-semibold text-white transition hover:border-white/40 hover:bg-white/5; }
+  .biog-link { @apply inline-flex items-center gap-1.5 text-[0.9375rem] font-semibold text-forest transition hover:text-brand-dark; }
+  .biog-link svg { @apply transition-transform; }
+  .biog-link:hover svg { @apply translate-x-0.5; }
+
+  /* Forms ----------------------------------------------------------------- */
+  .biog-search { @apply flex w-full max-w-2xl items-center gap-2 rounded-2xl border border-line-strong bg-white p-1.5 pl-4 shadow-[var(--shadow-lift)] transition focus-within:border-forest focus-within:ring-4 focus-within:ring-forest/10; }
+  .biog-search input { @apply h-11 min-w-0 flex-1 bg-transparent text-base text-ink placeholder:text-muted focus:outline-none; }
+  .biog-field { @apply w-full rounded-xl border border-line-strong bg-white px-4 py-3 text-base text-ink shadow-[var(--shadow-card)] transition placeholder:text-muted hover:border-ink/25 focus:border-forest focus:ring-4 focus:ring-forest/10 focus:outline-none; }
+  .biog-label { @apply mb-2 block text-sm font-semibold text-ink; }
+  .biog-select { @apply h-10 rounded-lg border border-line-strong bg-white pl-3 text-sm font-medium text-ink shadow-[var(--shadow-card)] hover:border-ink/25; }
+
+  /* Breadcrumb ------------------------------------------------------------ */
+  .biog-breadcrumb { @apply flex flex-wrap items-center gap-x-2 gap-y-1 pt-6 text-sm text-muted sm:pt-8; }
+  .biog-breadcrumb a { @apply transition-colors hover:text-forest; }
+  .biog-breadcrumb [aria-current] { @apply font-medium text-ink; }
+  .biog-breadcrumb .sep { @apply size-3.5 text-line-strong; }
+
+  /* Page header ----------------------------------------------------------- */
+  .biog-page-head { @apply border-b border-line bg-[linear-gradient(180deg,#f7f9fc_0%,#ffffff_100%)]; }
+
+  /* Chips & tabs ---------------------------------------------------------- */
+  .biog-chip { @apply inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-white px-3.5 py-1.5 text-sm font-medium text-body transition hover:border-line-strong hover:bg-mist hover:text-ink; }
+  .biog-chip[aria-current] { @apply border-ink bg-ink text-white hover:bg-ink hover:text-white; }
+  .biog-chip .count { @apply text-xs font-semibold text-muted; }
+  .biog-chip[aria-current] .count { @apply text-white/70; }
+  .biog-tabs { @apply -mb-px flex gap-1 overflow-x-auto [scrollbar-width:none]; }
+  .biog-tabs a { @apply relative inline-flex shrink-0 items-center gap-2 px-3 py-3.5 text-[0.9375rem] font-medium whitespace-nowrap text-muted transition-colors hover:text-ink; }
+  .biog-tabs a[aria-current] { @apply text-ink; }
+  .biog-tabs a[aria-current]::after { content: ""; @apply absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-forest; }
+  .biog-tabs .count { @apply rounded-full bg-mist px-2 py-0.5 text-xs font-semibold text-muted; }
+  .biog-tabs a[aria-current] .count { @apply bg-tint text-forest; }
+
+  /* Cards ----------------------------------------------------------------- */
+  .biog-card { @apply relative min-w-0 rounded-2xl border border-line bg-white shadow-[var(--shadow-card)] transition duration-200 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-[var(--shadow-lift)]; }
+  .biog-card-link { @apply flex h-full flex-col p-5 sm:p-6; }
+  .biog-card-title { @apply text-[1.0625rem] leading-snug font-semibold tracking-[-.015em] text-ink transition-colors group-hover:text-forest; }
+  .biog-card-category { @apply mb-1 text-[0.8125rem] font-medium text-muted; }
+  .biog-card-summary { @apply mt-4 line-clamp-3 text-[0.9375rem] leading-6 text-muted; }
+  .biog-card-cta { @apply mt-auto inline-flex items-center gap-1.5 pt-5 text-sm font-semibold text-forest; }
+  .biog-card-cta svg { @apply transition-transform group-hover:translate-x-0.5; }
+
+  .biog-avatar { @apply shrink-0 overflow-hidden rounded-xl bg-mist object-cover object-top ring-1 ring-ink/5; }
+  .biog-monogram { @apply grid shrink-0 place-items-center overflow-hidden rounded-xl font-semibold tracking-[-.02em] ring-1 ring-ink/5; }
+
+  .biog-panel { @apply rounded-2xl border border-line bg-white shadow-[var(--shadow-card)]; }
+  .biog-panel-head { @apply flex items-center justify-between gap-4 border-b border-line px-5 py-4 sm:px-6; }
+  .biog-tile { @apply flex min-w-0 items-center justify-between gap-4 rounded-2xl border border-line bg-white px-5 py-4 shadow-[var(--shadow-card)] transition hover:-translate-y-0.5 hover:border-line-strong hover:shadow-[var(--shadow-lift)]; }
+
+  .biog-empty { @apply rounded-2xl border border-dashed border-line-strong bg-mist px-6 py-16 text-center; }
+  .biog-empty-icon { @apply mx-auto grid size-12 place-items-center rounded-2xl bg-white text-forest shadow-[var(--shadow-card)] ring-1 ring-line; }
+
+  /* Biography ------------------------------------------------------------- */
+  .biog-portrait { @apply size-24 rounded-2xl object-cover object-top shadow-[var(--shadow-lift)] ring-4 ring-white sm:size-28; }
+  .biog-prose { @apply text-body; }
+  .biog-prose section + section { @apply mt-12; }
+  .biog-prose h2 { @apply text-[1.5rem] leading-tight font-bold tracking-[-.025em] text-ink sm:text-[1.625rem]; }
+  .biog-prose p { @apply mt-5 text-[1.0625rem] leading-[1.8] sm:text-lg sm:leading-[1.8]; overflow-wrap: anywhere; }
+  .biog-prose section:first-child h2 + p { @apply text-ink; }
+  .biog-prose a { @apply font-medium text-forest underline decoration-forest/30 decoration-1 underline-offset-[3px] transition hover:decoration-forest; }
+  .biog-contents ol { counter-reset: biog-contents; }
+  .biog-contents li { counter-increment: biog-contents; }
+  .biog-contents li a::before { content: counter(biog-contents, decimal-leading-zero); @apply mr-3 text-xs font-semibold text-muted tabular-nums; }
+
+  .biog-facts > div { @apply border-t border-line px-5 py-4 first:border-t-0 sm:px-6; }
+  .biog-facts dt { @apply mb-1.5 text-xs font-semibold tracking-[.06em] text-muted uppercase; }
+  .biog-facts dd { @apply text-[0.9375rem] leading-6 text-ink; overflow-wrap: anywhere; }
+  .biog-fact-values { @apply flex flex-wrap gap-1.5; }
+  .biog-fact-values a { @apply inline-block rounded-md border border-forest/15 bg-tint px-2 py-0.5 text-sm leading-6 font-medium text-forest transition hover:border-forest/40 hover:bg-[#dfe9f8]; }
+
+  /* Advertising ----------------------------------------------------------- */
+  .biog-ad { @apply min-w-0; }
+  .biog-ad-below-content { @apply my-12 border-y border-line py-6; }
+  .biog-ad-profile { @apply rounded-2xl border border-line p-4; }
+  .biog-ad-related { @apply mb-10; }
+  .biog-ad-label { @apply mb-2 text-center text-[0.6875rem] font-semibold tracking-[.12em] text-muted/80 uppercase; }
+  .biog-ad:has(ins[data-ad-status="unfilled"]) { display: none; }
+
+  /* Footer ---------------------------------------------------------------- */
+  .biog-footer { @apply mt-auto bg-deep text-[#c4cfdd]; }
+  .biog-footer h2 { @apply text-xs font-semibold tracking-[.1em] text-white uppercase; }
+  .biog-footer ul { @apply mt-4 space-y-3 text-[0.9375rem]; }
+  .biog-footer ul a { @apply transition-colors hover:text-white; }
+
+  /* Monogram tones -------------------------------------------------------- */
   .biog-site .artwork { background-image: none; }
   .biog-site .artwork::after { display: none; }
-  .biog-site .artwork-sage, .biog-site .artwork-blue { background: #e5eff9; color: #2463a6; }
-  .biog-site .artwork-rose, .biog-site .artwork-peach { background: #f3e9e3; color: #805d4a; }
-  .biog-site .artwork-sand { background: #eeeedd; color: #62643e; }
-  .biog-site .artwork-lilac { background: #eceaf5; color: #655591; }
+  .biog-site .artwork-sage { background: #e7f0eb; color: #2c5b47; }
+  .biog-site .artwork-rose { background: #f6e8ea; color: #873a49; }
+  .biog-site .artwork-sand { background: #f3eee1; color: #74602f; }
+  .biog-site .artwork-blue { background: #e5eefa; color: #1c4f91; }
+  .biog-site .artwork-lilac { background: #eeebf8; color: #574894; }
+  .biog-site .artwork-peach { background: #f8ece3; color: #8c4f30; }
+  .biog-site .artwork .italic { font-style: normal; font-weight: 600; letter-spacing: -.02em; }
+
+  /* Shared fallback templates (product pages) use editorial utilities. */
+  .biog-site .font-editorial { font-style: normal; font-weight: 700; letter-spacing: -.03em; }
+  .biog-site [class~="text-[8px]"], .biog-site [class~="text-[9px]"], .biog-site [class~="text-[10px]"], .biog-site [class~="text-[11px]"] { font-size: .8125rem; letter-spacing: .06em; }
+  .biog-site [class*="bg-[#edf0e6]"], .biog-site [class*="bg-[#e4eadb]"] { background-color: #f5f7fa; }
   .biog-site details > summary { cursor: pointer; }
 }

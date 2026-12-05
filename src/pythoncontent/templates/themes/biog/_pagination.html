@@ -1,1 +1,13 @@
-{% if results.total %}<div class="mt-10 flex flex-wrap items-center justify-between gap-5 border-t border-ink/10 pt-6"><p class="text-sm text-muted">Showing {{ results.start }}–{{ results.end }} of {{ results.total }}</p>{% if results.pages > 1 %}<nav aria-label="Pagination" class="flex flex-wrap items-center gap-2 text-sm">{% if results.page > 1 %}<a rel="prev" href="{{ request.url.include_query_params(page=results.page-1) }}#library" class="rounded-lg border border-ink/15 px-3 py-2.5 hover:bg-mist">Previous</a>{% endif %}{% for number in page_numbers %}{% if number is none %}<span aria-hidden="true" class="px-1">…</span>{% else %}<a href="{{ request.url.include_query_params(page=number) }}#library" aria-label="Page {{ number }}" {% if number == results.page %}aria-current="page"{% endif %} class="rounded-lg border px-3 py-2.5 {% if number == results.page %}border-forest bg-forest text-white{% else %}border-ink/15 hover:bg-mist{% endif %}">{{ number }}</a>{% endif %}{% endfor %}{% if results.page < results.pages %}<a rel="next" href="{{ request.url.include_query_params(page=results.page+1) }}#library" class="rounded-lg border border-ink/15 px-3 py-2.5 hover:bg-mist">Next</a>{% endif %}</nav>{% endif %}</div>{% endif %}
+{% import '_biog_ui.html' as ui %}
+{% if results.total %}
+<div class="mt-12 flex flex-wrap items-center justify-between gap-5 border-t border-line pt-6">
+  <p class="biog-meta tabular-nums">Showing <span class="font-semibold text-ink">{{ results.start }}–{{ results.end }}</span> of <span class="font-semibold text-ink">{{ '{:,}'.format(results.total) }}</span></p>
+  {% if results.pages > 1 %}
+  <nav aria-label="Pagination" class="flex flex-wrap items-center gap-1.5 text-sm font-medium tabular-nums">
+    {% if results.page > 1 %}<a rel="prev" href="{{ request.url.include_query_params(page=results.page-1) }}#library" class="inline-flex h-10 items-center gap-1.5 rounded-lg border border-line-strong bg-white px-3 text-ink shadow-[var(--shadow-card)] hover:bg-mist">{{ ui.icon('chevron-left', 'size-4') }}Previous</a>{% endif %}
+    {% for number in page_numbers %}{% if number is none %}<span aria-hidden="true" class="grid h-10 w-8 place-items-center text-muted">…</span>{% else %}<a href="{{ request.url.include_query_params(page=number) }}#library" aria-label="Page {{ number }}" {% if number == results.page %}aria-current="page"{% endif %} class="grid h-10 min-w-10 place-items-center rounded-lg px-2 {% if number == results.page %}bg-ink text-white{% else %}text-body hover:bg-mist{% endif %}">{{ number }}</a>{% endif %}{% endfor %}
+    {% if results.page < results.pages %}<a rel="next" href="{{ request.url.include_query_params(page=results.page+1) }}#library" class="inline-flex h-10 items-center gap-1.5 rounded-lg border border-line-strong bg-white px-3 text-ink shadow-[var(--shadow-card)] hover:bg-mist">Next{{ ui.icon('chevron', 'size-4') }}</a>{% endif %}
+  </nav>
+  {% endif %}
+</div>
+{% endif %}

@@ -1,4 +1,7 @@
-<nav id="profile-navigation" aria-label="Biography views" class="flex flex-wrap gap-2 border-b border-ink/10 py-5 text-sm font-medium">
-{% for label, route, active, count in [('Biography','biography','biography',none),('Images','biography_images','images',story.images|length),('Videos','biography_videos','videos',story.videos|length),('Timeline','biography_timeline','timeline',story.timeline|length)] %}<a href="{{ url_for(route,slug=story.slug) }}" {% if mode|default('biography') == active %}aria-current="page"{% endif %} class="rounded-lg px-4 py-2.5 {% if mode|default('biography') == active %}bg-forest text-white{% else %}text-muted hover:bg-mist hover:text-forest{% endif %}">{{ label }}{% if count is not none %}<span class="ml-1 opacity-75">{{ count }}</span>{% endif %}</a>{% endfor %}
-{% if mode|default('biography') == 'biography' %}<a href="#facts-heading" class="rounded-lg px-4 py-2.5 text-forest hover:bg-mist lg:hidden">Quick facts</a>{% endif %}
+{% set active_view = mode|default('biography') %}
+<nav id="profile-navigation" aria-label="Biography views">
+  <div class="biog-tabs">
+  {% for label, route, active, count in [('Biography','biography','biography',none),('Images','biography_images','images',story.images|length),('Videos','biography_videos','videos',story.videos|length),('Timeline','biography_timeline','timeline',story.timeline|length)] %}<a href="{{ url_for(route,slug=story.slug) }}" {% if active_view == active %}aria-current="page"{% endif %}>{{ label }}{% if count is not none %}<span class="count tabular-nums">{{ count }}</span>{% endif %}</a>{% endfor %}
+  {% if active_view == 'biography' %}<a href="#facts-heading" class="lg:hidden">Quick facts</a>{% endif %}
+  </div>
 </nav>

@@ -1,0 +1,18 @@
+{% import '_biog_ui.html' as ui %}
+{% if story.cover.kind == 's3' %}{% set cover_url = url_for('biography_cover_image', slug=story.slug)|string + '?variant=card' %}{% elif story.cover.kind == 'image' %}{% set cover_url = story.cover.src|legacy_image_url %}{% else %}{% set cover_url = none %}{% endif %}
+<header class="biog-page-head">
+  <div class="biog-container">
+    {{ ui.breadcrumb([('Home', '/'), ('Biographies', url_for('biography_index')), (story.name, url_for('biography', slug=story.slug)), (view_label, none)]) }}
+    <div class="flex flex-wrap items-center justify-between gap-6 pt-8 pb-8">
+      <div class="flex min-w-0 items-center gap-5">
+        {{ ui.portrait(story.cover, cover_url, 'size-16 rounded-2xl', 'text-xl', 'eager') }}
+        <div class="min-w-0">
+          <p class="biog-eyebrow">{{ view_eyebrow }}</p>
+          <h1 class="mt-1.5 text-[clamp(1.75rem,3vw,2.375rem)] leading-tight font-bold tracking-[-.035em] wrap-anywhere">{{ story.name }}<span class="font-semibold text-muted"> · {{ view_label }}</span></h1>
+        </div>
+      </div>
+      <a href="{{ url_for('biography', slug=story.slug) }}" class="biog-outline">{{ ui.icon('arrow-left', 'size-4') }}Back to biography</a>
+    </div>
+    {% include '_profile_navigation.html' %}
+  </div>
+</header>

@@ -1,0 +1,8 @@
+{% import '_biog_ui.html' as ui %}
+<section class="biog-container py-20 text-center sm:py-28">
+  <p class="inline-flex items-center gap-2 rounded-full bg-tint px-3 py-1 text-sm font-semibold text-forest">404<span class="text-forest/40">·</span>{{ kicker }}</p>
+  <h1 class="biog-title mx-auto mt-6 max-w-2xl">{{ heading }}</h1>
+  <p class="biog-lead mx-auto mt-4 max-w-xl">{{ message }}</p>
+  {% set search_class = 'mx-auto mt-10 text-left' %}{% include '_search_form.html' %}
+  <div class="mt-8 flex flex-wrap justify-center gap-3"><a href="{{ cta_href }}" class="biog-button">{{ cta_label }}{{ ui.icon('arrow', 'size-4') }}</a>{% if cta_href != '/' %}<a href="/" class="biog-outline">Go to homepage</a>{% endif %}</div>
+</section>

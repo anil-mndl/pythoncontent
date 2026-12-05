@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% import '_biog_ui.html' as ui %}
+{% block title %}{{ video.title }} | {{ site_theme.name }}{% endblock %}
+{% block description %}{{ video.description }}{% endblock %}
+{% block main %}
+<header class="biog-page-head">
+  <div class="biog-container pb-10 sm:pb-12">
+    {{ ui.breadcrumb([('Home', '/'), (story.name, url_for('biography', slug=story.slug)), ('Videos', url_for('biography_videos', slug=story.slug)), (video.title, none)]) }}
+    <p class="biog-eyebrow mt-10">Watch &amp; listen · {{ story.name }}</p>
+    <h1 class="biog-title mt-3 max-w-4xl wrap-anywhere">{{ video.title }}</h1>
+    <p class="biog-lead mt-4 max-w-2xl">{{ video.description }}</p>
+  </div>
+</header>
+<div class="biog-container grid items-start gap-10 pt-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-14">
+  <section aria-label="Video player" class="min-w-0">
+    <div class="relative aspect-video overflow-hidden rounded-2xl bg-deep shadow-[var(--shadow-panel)]">
+      <button id="play-video" type="button" disabled class="group absolute inset-0 flex flex-col items-center justify-center gap-4 bg-[linear-gradient(135deg,#0a1f3b_0%,#1c58a4_100%)] p-5 text-white">
+        <span aria-hidden="true" class="grid size-16 place-items-center rounded-full bg-white text-forest shadow-lg transition duration-200 group-hover:scale-105 sm:size-20">{{ ui.icon('play', 'ml-1 size-8') }}</span>
+        <span class="text-base font-semibold">Play video</span>
+        <span class="text-sm text-white/70">YouTube player loads when you press play</span>
+      </button>
+      <iframe id="video-player" hidden data-src="https://www.youtube-nocookie.com/embed/{{ video.youtube_id }}" title="{{ video.title }}" tabindex="0" class="h-full w-full" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    </div>
+    <p class="mt-4 text-sm leading-6 text-muted">Prefer to watch elsewhere? <a href="https://www.youtube.com/watch?v={{ video.youtube_id }}" class="inline-flex items-center gap-1 font-medium text-forest underline decoration-forest/30 underline-offset-4 hover:decoration-forest">Open on YouTube{{ ui.icon('external', 'size-3.5') }}</a></p>
+    <noscript><p class="mt-3 text-sm leading-6 text-muted">Use the YouTube link to watch without JavaScript.</p></noscript>
+  </section>
+  <aside class="biog-panel p-6" aria-label="Keep exploring">
+    <p class="biog-eyebrow">Keep exploring</p>
+    <h2 class="mt-3 text-xl font-bold tracking-[-.02em] wrap-anywhere">{{ story.name }}</h2>
+    <p class="mt-3 text-[0.9375rem] leading-7 text-body">{{ story.summary }}</p>
+    <div class="mt-5 flex flex-col gap-3">
+      <a href="{{ url_for('biography', slug=story.slug) }}" class="biog-link text-sm">Read the biography{{ ui.icon('arrow', 'size-4') }}</a>
+      <a href="{{ url_for('biography_videos', slug=story.slug) }}" class="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-ink">{{ ui.icon('arrow-left', 'size-4') }}All videos for {{ story.name }}</a>
+    </div>
+  </aside>
+</div>
+<script src="{{ url_for('static', path='video.js') }}" defer></script>
+{% endblock %}

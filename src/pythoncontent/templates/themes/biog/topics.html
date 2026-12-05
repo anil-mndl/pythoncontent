@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% import '_biog_ui.html' as ui %}
+{% block title %}Explore by topic | {{ site_theme.name }}{% endblock %}
+{% block description %}Find the connections between extraordinary lives. Browse biography topics, from music and cinema to innovation.{% endblock %}
+{% block main %}
+<header class="biog-page-head">
+  <div class="biog-container pb-12 sm:pb-14">
+    {{ ui.breadcrumb([('Home', '/'), ('Topics', none)]) }}
+    <p class="biog-eyebrow mt-10">Follow a connection</p>
+    <h1 class="biog-title mt-3">Every story has a thread</h1>
+    <p class="biog-lead mt-4 max-w-2xl">An idea, a craft, a shared ambition. Follow a topic and discover the different lives connected by it.</p>
+  </div>
+</header>
+<div class="biog-container pt-12">
+  {% if topics %}
+  <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    {% for topic in topics %}
+    <a href="{{ url_for('topic_page', slug=topic.slug) }}" class="biog-tile group py-5">
+      <span class="flex min-w-0 items-center gap-4"><span class="grid size-10 shrink-0 place-items-center rounded-xl bg-tint text-sm font-bold text-forest tabular-nums transition group-hover:bg-forest group-hover:text-white">{{ '%02d'|format(loop.index) }}</span><span class="min-w-0"><span class="block font-semibold text-ink wrap-anywhere group-hover:text-forest">{{ topic.label }}</span><span class="biog-meta tabular-nums">{{ topic.count }} {{ 'biography' if topic.count == 1 else 'biographies' }}</span></span></span>
+      {{ ui.icon('chevron', 'size-4 shrink-0 text-muted transition group-hover:translate-x-0.5 group-hover:text-forest') }}
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="biog-empty"><div class="biog-empty-icon">{{ ui.icon('grid', 'size-5') }}</div><h2 class="biog-h3 mt-5 text-xl">No topics yet</h2><p class="mx-auto mt-2 max-w-md text-muted">Explore the biography collection while new connections take shape.</p></div>
+  {% endif %}
+  <div class="mt-12"><a href="{{ url_for('biography_index') }}" class="biog-outline">Explore all biographies{{ ui.icon('arrow', 'size-4') }}</a></div>
+</div>
+{% endblock %}

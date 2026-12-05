@@ -1,6 +1,46 @@
 {% extends 'base.html' %}
+{% import '_biog_ui.html' as ui %}
 {% block title %}Biography categories | {{ site_theme.name }}{% endblock %}
-{% block content %}
-<nav aria-label="Breadcrumb" class="biog-breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">Categories</span></nav>
-<section class="pt-5 pb-16"><p class="biog-eyebrow">Explore your interests</p><h1 class="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">Biography categories</h1><p class="mt-5 max-w-xl text-lg leading-8 text-muted">Meet the people behind the arts, ideas, achievements, and moments that interest you.</p><div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{% for item in categories %}<a href="{{ url_for('category_page',slug=item.slug) }}" class="group rounded-xl border border-ink/10 bg-mist p-7 transition hover:border-forest/30 hover:bg-blue-50"><h2 class="text-2xl font-semibold tracking-tight group-hover:text-forest">{{ item.name }}</h2><p class="mt-3 text-sm text-muted">{{ item.count }} {{ 'biography' if item.count == 1 else 'biographies' }}</p><span class="mt-5 inline-block text-sm font-medium text-forest">Explore {{ item.name|lower }}</span></a>{% else %}<p class="rounded-xl border border-ink/10 p-8 text-muted">No categories yet</p>{% endfor %}</div><a href="{{ url_for('biography_index') }}" class="biog-outline mt-9">Browse all biographies</a></section>
+{% block main %}
+<header class="biog-page-head">
+  <div class="biog-container pb-12 sm:pb-14">
+    {{ ui.breadcrumb([('Home', '/'), ('Categories', none)]) }}
+    <p class="biog-eyebrow mt-10">Explore your interests</p>
+    <h1 class="biog-title mt-3">Biography categories</h1>
+    <p class="biog-lead mt-4 max-w-2xl">Meet the people behind the arts, ideas, achievements, and moments that interest you.</p>
+    {% if categories %}<p class="biog-meta mt-6 tabular-nums"><span class="font-semibold text-ink">{{ categories|length }}</span> categories · <span class="font-semibold text-ink">{{ '{:,}'.format(categories|sum(attribute='count')) }}</span> biographies</p>{% endif %}
+  </div>
+</header>
+<div class="biog-container pt-12">
+  {% if categories %}
+  {% set popular = (categories|rejectattr('name', 'equalto', 'Other')|sort(attribute='count', reverse=True))[:4] %}
+  <section aria-labelledby="popular-categories-heading">
+    <h2 id="popular-categories-heading" class="biog-h3 text-xl">Most popular</h2>
+    <div class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {% for item in popular %}
+      <a href="{{ url_for('category_page', slug=item.slug) }}" class="biog-card group flex flex-col p-6">
+        <span class="grid size-11 place-items-center rounded-xl bg-tint text-forest transition group-hover:bg-forest group-hover:text-white">{{ ui.icon('book', 'size-5') }}</span>
+        <span class="mt-6 text-xl font-bold tracking-[-.025em] text-ink group-hover:text-forest">{{ item.name }}</span>
+        <span class="biog-meta mt-1 tabular-nums">{{ '{:,}'.format(item.count) }} {{ 'biography' if item.count == 1 else 'biographies' }}</span>
+        <span class="biog-card-cta">Explore{{ ui.icon('arrow', 'size-4') }}</span>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+  <section class="mt-14" aria-labelledby="all-categories-heading">
+    <h2 id="all-categories-heading" class="biog-h3 text-xl">All categories <span class="font-normal text-muted">A–Z</span></h2>
+    <div class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {% for item in categories %}
+      <a href="{{ url_for('category_page', slug=item.slug) }}" class="biog-tile group">
+        <span class="min-w-0"><span class="block truncate font-semibold text-ink group-hover:text-forest">{{ item.name }}</span><span class="biog-meta tabular-nums">{{ '{:,}'.format(item.count) }} {{ 'biography' if item.count == 1 else 'biographies' }}</span></span>
+        {{ ui.icon('chevron', 'size-4 shrink-0 text-muted transition group-hover:translate-x-0.5 group-hover:text-forest') }}
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+  {% else %}
+  <div class="biog-empty"><div class="biog-empty-icon">{{ ui.icon('grid', 'size-5') }}</div><h2 class="biog-h3 mt-5 text-xl">No categories yet</h2><p class="mt-2 text-muted">Explore the full collection while categories take shape.</p></div>
+  {% endif %}
+  <div class="mt-12"><a href="{{ url_for('biography_index') }}" class="biog-outline">Browse all biographies{{ ui.icon('arrow', 'size-4') }}</a></div>
+</div>
 {% endblock %}

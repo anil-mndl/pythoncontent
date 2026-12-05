@@ -1,0 +1,38 @@
+{# Biog presentation primitives. Macros render only; callers resolve URLs. #}
+{% macro icon(name, classes='size-4') -%}
+<svg aria-hidden="true" class="{{ classes }}" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+{%- if name == 'arrow' %}<path d="M4 10h12m-5-5 5 5-5 5"/>
+{%- elif name == 'arrow-left' %}<path d="M16 10H4m5 5-5-5 5-5"/>
+{%- elif name == 'chevron' %}<path d="m8 5 5 5-5 5"/>
+{%- elif name == 'chevron-left' %}<path d="m12 5-5 5 5 5"/>
+{%- elif name == 'search' %}<circle cx="8.75" cy="8.75" r="5.25"/><path d="m16 16-3.5-3.5"/>
+{%- elif name == 'menu' %}<path d="M3.5 6h13M3.5 10h13M3.5 14h13"/>
+{%- elif name == 'external' %}<path d="M8 4.5H5.5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V12M11 4.5h4.5V9M9 11l6.5-6.5"/>
+{%- elif name == 'clock' %}<circle cx="10" cy="10" r="6.5"/><path d="M10 6.5V10l2.5 1.5"/>
+{%- elif name == 'calendar' %}<rect x="3.5" y="4.5" width="13" height="12" rx="2"/><path d="M3.5 8.5h13M7 3v3m6-3v3"/>
+{%- elif name == 'flag' %}<path d="M5 17V3.5m0 0h8.5l-1.5 3 1.5 3H5"/>
+{%- elif name == 'play' %}<path d="M7 5.5v9l7.5-4.5z" fill="currentColor" stroke="none"/>
+{%- elif name == 'image' %}<rect x="3" y="4" width="14" height="12" rx="2"/><circle cx="7.5" cy="8.5" r="1.5"/><path d="m3.5 14.5 4-4 3 3 2-2 4 4"/>
+{%- elif name == 'grid' %}<rect x="3.5" y="3.5" width="5" height="5" rx="1"/><rect x="11.5" y="3.5" width="5" height="5" rx="1"/><rect x="3.5" y="11.5" width="5" height="5" rx="1"/><rect x="11.5" y="11.5" width="5" height="5" rx="1"/>
+{%- elif name == 'book' %}<path d="M10 5.5C8.5 4.2 6.3 3.8 3.5 4v11c2.8-.2 5 .2 6.5 1.5m0-11c1.5-1.3 3.7-1.7 6.5-1.5v11c-2.8-.2-5 .2-6.5 1.5m0-11v11"/>
+{%- elif name == 'mail' %}<rect x="3" y="4.5" width="14" height="11" rx="2"/><path d="m3.5 6 6.5 5 6.5-5"/>
+{%- elif name == 'up' %}<path d="M10 16V4m-5 5 5-5 5 5"/>
+{%- endif %}</svg>
+{%- endmacro %}
+
+{% macro breadcrumb(items) -%}
+<nav aria-label="Breadcrumb" class="biog-breadcrumb">
+{%- for label, href in items %}
+{%- if not loop.first %}{{ icon('chevron', 'sep') }}{% endif %}
+{%- if loop.last %}<span aria-current="page" class="wrap-anywhere">{{ label }}</span>{% else %}<a href="{{ href }}">{{ label }}</a>{% endif %}
+{%- endfor %}
+</nav>
+{%- endmacro %}
+
+{% macro portrait(cover, src, classes='size-16', text='text-xl', loading='lazy', alt=none) -%}
+{%- if src -%}
+<img src="{{ src }}" alt="{{ cover.alt if alt is none else alt }}" loading="{{ loading }}" class="biog-avatar {{ classes }}">
+{%- else -%}
+<span class="biog-monogram artwork artwork-{{ cover.tone|default('blue') }} {{ classes }} {{ text }}" aria-hidden="true">{{ cover.initials }}</span>
+{%- endif -%}
+{%- endmacro %}

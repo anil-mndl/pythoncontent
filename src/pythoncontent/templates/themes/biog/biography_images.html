@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% import '_biog_ui.html' as ui %}
+{% block title %}{{ story.name }} images | {{ site_theme.name }}{% endblock %}
+{% block description %}Photos from the life of {{ story.name }}.{% endblock %}
+{% block main %}
+{% set view_label, view_eyebrow = 'Images', 'A life in pictures' %}
+{% include '_profile_header.html' %}
+<section aria-label="Photo gallery" class="biog-container pt-10">
+  {% if story.images %}
+  {% set full_size = story.images|rejectattr('image.kind', 'equalto', 's3')|list|length == 0 %}
+  <div class="{{ 'columns-1 gap-5 sm:columns-2 lg:columns-3' if full_size else 'flex flex-wrap gap-5' }}">
+    {% for item in story.images %}
+    {% if item.image.kind == 's3' %}{% set image_url = url_for('biography_gallery_image', slug=story.slug, image_id=item.id) %}{% set preview_url = image_url|string + '?variant=detail' %}{% else %}{% set image_url = item.image.src|legacy_image_url %}{% set preview_url = item.image.src|legacy_image_url %}{% endif %}
+    <figure class="{{ 'mb-5 break-inside-avoid' if full_size else 'w-44' }} overflow-hidden rounded-2xl border border-line bg-white shadow-[var(--shadow-card)]">
+      <a href="{{ image_url }}" aria-label="View full image: {{ item.image.alt }}" class="block bg-mist"><img src="{{ preview_url }}" alt="{{ item.image.alt }}" loading="lazy" {% if item.width and item.height %}width="{{ item.width }}" height="{{ item.height }}"{% endif %} class="{{ 'h-auto w-full' if full_size else 'aspect-square w-full object-cover object-top' }} transition duration-300 hover:opacity-95"></a>
+      {% if item.caption %}<figcaption class="border-t border-line px-5 py-4 text-[0.9375rem] leading-6 text-muted wrap-anywhere">{{ item.caption }}</figcaption>{% endif %}
+    </figure>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="biog-empty">
+    <div class="biog-empty-icon">{{ ui.icon('image', 'size-5') }}</div>
+    <h2 class="biog-h3 mt-5 text-xl">No images yet</h2>
+    <p class="mx-auto mt-2 max-w-md text-muted">Get to know {{ story.name }} in the biography.</p>
+    <a href="{{ url_for('biography', slug=story.slug) }}" class="biog-button mt-6">Read the biography{{ ui.icon('arrow', 'size-4') }}</a>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

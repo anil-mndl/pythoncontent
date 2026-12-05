@@ -1,0 +1,10 @@
+{% import '_biog_ui.html' as ui %}
+{% if articles %}
+<section aria-labelledby="article-previews-heading">
+  <div class="mb-8 flex flex-wrap items-end justify-between gap-4">
+    <div><p class="biog-eyebrow">Fresh perspectives</p><h2 id="article-previews-heading" class="biog-h2 mt-2">Latest articles</h2></div>
+    <a href="{{ url_for('article_index') }}" class="biog-link">View all articles{{ ui.icon('arrow', 'size-4') }}</a>
+  </div>
+  {% include '_article_cards.html' %}
+</section>
+{% endif %}

@@ -1,7 +1,43 @@
-<div class="flex flex-wrap items-end justify-between gap-5"><div><p class="biog-eyebrow">{{ 'Discover Biog' if mode == 'home' else 'The collection' }}</p><h2 id="library-heading" class="mt-3 text-3xl font-semibold tracking-tight">{{ 'Explore biographies' if mode == 'home' else ('Your results' if mode == 'search' else 'Explore the collection') }}</h2></div><p class="text-sm text-muted">{{ results.total }} {{ 'story' if results.total == 1 else 'stories' }}{% if query %} matching “{{ query }}”{% endif %}</p></div>
-<div class="my-7 flex flex-wrap items-center justify-between gap-5"><nav aria-label="Filter by category" class="flex flex-wrap gap-2"><a href="{% if mode == 'search' %}{{ url_for('search') }}?{{ {'q':query,'sort':sort}|urlencode }}{% else %}{{ url_for('biography_index') }}{% endif %}" {% if category is none %}aria-current="true"{% endif %} class="rounded-lg border px-3 py-2 text-sm font-medium {% if category is none %}border-forest bg-forest text-white{% else %}border-ink/15 hover:bg-mist{% endif %}">All biographies</a>{% for item in categories[:6] %}<a href="{% if mode == 'search' %}{{ url_for('search') }}?{{ {'q':query,'category':item.name,'sort':sort}|urlencode }}{% else %}{{ url_for('category_page', slug=item.slug) }}{% endif %}" {% if category == item.name %}aria-current="true"{% endif %} class="rounded-lg border px-3 py-2 text-sm font-medium {% if category == item.name %}border-forest bg-forest text-white{% else %}border-ink/15 text-muted hover:bg-mist{% endif %}">{{ item.name }}</a>{% endfor %}{% if categories|length > 6 %}<a href="{{ url_for('category_index') }}" class="rounded-lg px-3 py-2 text-sm font-medium text-forest hover:underline">More categories</a>{% endif %}</nav>
-{% if mode != 'home' %}<form method="get" action="{{ request.url.path }}" class="flex items-center gap-2 text-sm">{% if mode == 'search' %}<input type="hidden" name="q" value="{{ query }}">{% if category is not none %}<input type="hidden" name="category" value="{{ category }}">{% endif %}{% endif %}<label for="sort" class="sr-only">Sort biographies</label><select id="sort" name="sort" class="rounded-lg border border-ink/20 bg-white py-2.5 pr-9 pl-3"><option value="name" {% if sort == 'name' %}selected{% endif %}>Name A–Z</option><option value="name_desc" {% if sort == 'name_desc' %}selected{% endif %}>Name Z–A</option></select><button class="rounded-lg border border-forest/25 px-3 py-2.5 font-medium text-forest hover:bg-mist">Apply</button></form>{% endif %}</div>
-{% if prompt %}<div class="rounded-xl border border-ink/10 bg-mist px-6 py-16 text-center"><h3 class="text-2xl font-semibold">Who are you curious about?</h3><p class="mt-4 text-base leading-7 text-muted">Search for a person, profession, or place to explore their story.</p></div>
-{% elif stories %}<div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{% for story in stories %}{% include '_biography_card.html' %}{% endfor %}</div>
-{% else %}<div class="rounded-xl border border-ink/10 px-6 py-16 text-center"><h3 class="text-2xl font-semibold">No stories found</h3><p class="mt-3 text-base text-muted">Try another name, fewer words, or a different category.</p><a href="{{ url_for('biography_index') }}" class="biog-button mt-6">Browse all biographies</a></div>{% endif %}
-{% if mode == 'home' %}<div class="mt-9 text-center"><a href="{{ url_for('biography_index') }}" class="biog-outline">Browse all biographies</a></div>{% else %}{% include '_pagination.html' %}{% endif %}
+{% import '_biog_ui.html' as ui %}
+<div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+  <div>
+    <p class="biog-eyebrow">{{ 'Recently added' if mode == 'home' else ('Search' if mode == 'search' else 'The collection') }}</p>
+    <h2 id="library-heading" class="biog-h2 mt-2">{{ 'Explore biographies' if mode == 'home' else ('Your results' if mode == 'search' else 'Browse the collection') }}</h2>
+  </div>
+  <p class="biog-meta tabular-nums"><span class="font-semibold text-ink">{{ '{:,}'.format(results.total) }}</span> {{ 'biography' if results.total == 1 else 'biographies' }}{% if query %} matching “<span class="font-medium text-ink">{{ query }}</span>”{% endif %}</p>
+</div>
+{% if mode != 'home' %}
+{% set ranked = (categories|rejectattr('name', 'equalto', 'Other')|sort(attribute='count', reverse=True))[:7] %}
+{% if category and category not in ranked|map(attribute='name')|list %}{% set ranked = ranked + (categories|selectattr('name', 'equalto', category)|list) %}{% endif %}
+<div class="mt-7 flex flex-wrap items-center justify-between gap-4 border-y border-line py-4">
+  <nav aria-label="Filter by category" class="-mx-5 flex w-[calc(100%+2.5rem)] gap-2 overflow-x-auto px-5 [scrollbar-width:none] sm:mx-0 sm:w-auto sm:flex-wrap sm:overflow-visible sm:px-0">
+    <a href="{% if mode == 'search' %}{{ url_for('search') }}?{{ {'q':query,'sort':sort}|urlencode }}{% else %}{{ url_for('biography_index') }}{% endif %}" {% if category is none %}aria-current="true"{% endif %} class="biog-chip">All</a>
+    {% for item in ranked %}<a href="{% if mode == 'search' %}{{ url_for('search') }}?{{ {'q':query,'category':item.name,'sort':sort}|urlencode }}{% else %}{{ url_for('category_page', slug=item.slug) }}{% endif %}" {% if category == item.name %}aria-current="true"{% endif %} class="biog-chip">{{ item.name }}<span class="count">{{ item.count }}</span></a>{% endfor %}
+    {% if categories|length > ranked|length %}<a href="{{ url_for('category_index') }}" class="biog-chip border-transparent bg-transparent text-forest hover:bg-tint hover:text-forest">All categories{{ ui.icon('arrow', 'size-3.5') }}</a>{% endif %}
+  </nav>
+  <form method="get" action="{{ request.url.path }}" class="ml-auto flex items-center gap-2">
+    {% if mode == 'search' %}<input type="hidden" name="q" value="{{ query }}">{% if category is not none %}<input type="hidden" name="category" value="{{ category }}">{% endif %}{% endif %}
+    <label for="sort" class="text-sm text-muted">Sort</label>
+    <select id="sort" name="sort" class="biog-select"><option value="name" {% if sort == 'name' %}selected{% endif %}>Name A–Z</option><option value="name_desc" {% if sort == 'name_desc' %}selected{% endif %}>Name Z–A</option></select>
+    <button class="biog-outline min-h-10 rounded-lg px-3.5 py-2 text-sm">Apply</button>
+  </form>
+</div>
+{% endif %}
+{% if prompt %}
+<div class="biog-empty mt-8">
+  <div class="biog-empty-icon">{{ ui.icon('search', 'size-5') }}</div>
+  <h3 class="biog-h3 mt-5 text-xl">Who are you curious about?</h3>
+  <p class="mx-auto mt-2 max-w-md text-base leading-7 text-muted">Search for a person, profession, or place to explore their story.</p>
+</div>
+{% elif stories %}
+{# Home shows at most 18 cards: a multiple of both 2 and 3, so the grid's last row is full. #}
+<div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{% for story in (stories[:18] if mode == 'home' else stories) %}{% include '_biography_card.html' %}{% endfor %}</div>
+{% else %}
+<div class="biog-empty mt-8">
+  <div class="biog-empty-icon">{{ ui.icon('book', 'size-5') }}</div>
+  <h3 class="biog-h3 mt-5 text-xl">No stories found</h3>
+  <p class="mx-auto mt-2 max-w-md text-base leading-7 text-muted">Try another name, fewer words, or a different category.</p>
+  <a href="{{ url_for('biography_index') }}" class="biog-button mt-6">Browse all biographies</a>
+</div>
+{% endif %}
+{% if mode == 'home' %}<div class="mt-10 flex justify-center"><a href="{{ url_for('biography_index') }}" class="biog-outline">Browse all biographies{{ ui.icon('arrow', 'size-4') }}</a></div>{% else %}{% include '_pagination.html' %}{% endif %}

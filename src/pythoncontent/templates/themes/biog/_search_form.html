@@ -1,5 +1,6 @@
-<form action="{{ url_for('search') }}" method="get" role="search" aria-label="Search biographies" class="mt-7 flex max-w-xl flex-col gap-3 sm:flex-row">
+{% import '_biog_ui.html' as ui %}<form action="{{ url_for('search') }}" method="get" role="search" aria-label="Search biographies" class="biog-search {{ search_class|default('mt-8') }}">
+  {{ ui.icon('search', 'size-5 shrink-0 text-muted') }}
   <label for="search" class="sr-only">Search biographies</label>
-  <input id="search" name="q" type="search" maxlength="200" value="{{ query|default('') }}" placeholder="Search a name, profession, or place" class="min-w-0 flex-1 rounded-lg border border-ink/20 bg-white px-4 py-3.5 text-base placeholder:text-muted">
-  <button class="biog-button">Search</button>
+  <input id="search" name="q" type="search" maxlength="200" autocomplete="off" value="{{ query|default('') }}" placeholder="Name or profession">
+  <button class="biog-button rounded-[0.8rem] px-4 sm:px-6">Search</button>
 </form>

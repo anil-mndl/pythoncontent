@@ -1,0 +1,7 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }} | {{ site_theme.name }}{% endblock %}
+{% block main %}
+{% set kicker, heading, message = 'A missing chapter', title, 'That part of the collection isn’t available. Find your next story in the ' ~ collection_name|default('biography') ~ ' index.' %}
+{% set cta_href, cta_label = url_for(collection_route|default('biography_index')), 'Explore all ' ~ collection_plural|default('biographies') %}
+{% include '_not_found.html' %}
+{% endblock %}

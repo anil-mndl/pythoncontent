@@ -1,0 +1,7 @@
+{% extends 'base.html' %}
+{% block title %}Content not found | {{ site_theme.name }}{% endblock %}
+{% block main %}
+{% set kicker, heading, message = 'Page unavailable', 'Content not found', 'This page is unavailable. Explore the collection to find another story.' %}
+{% set cta_href, cta_label = '/', 'Back to the collection' %}
+{% include '_not_found.html' %}
+{% endblock %}

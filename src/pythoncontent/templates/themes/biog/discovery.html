@@ -1,8 +1,35 @@
 {% extends 'base.html' %}
+{% import '_biog_ui.html' as ui %}
 {% block title %}{{ title }} biographies | {{ site_theme.name }}{% endblock %}
 {% block description %}{{ description }}{% endblock %}
-{% block content %}
-<nav aria-label="Breadcrumb" class="biog-breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><a href="{{ url_for('topic_index') if topic else url_for('biography_index') }}">{{ 'Topics' if topic else 'Biographies' }}</a><span aria-hidden="true">/</span><span aria-current="page" class="wrap-anywhere">{{ title }}</span></nav>
-<header class="border-b border-ink/10 pt-5 pb-9"><p class="biog-eyebrow">{{ 'Explore a topic' if topic else fact_label }}</p><h1 class="mt-4 text-4xl font-semibold tracking-tight wrap-anywhere sm:text-5xl">{{ title }}</h1><p class="mt-5 max-w-2xl text-lg leading-8 text-muted">{{ description }}</p></header>
-<section id="library" class="scroll-mt-6 py-10 pb-16" aria-labelledby="library-heading"><div class="mb-7 flex flex-wrap items-center justify-between gap-5"><div><h2 id="library-heading" class="text-3xl font-semibold tracking-tight">Stories to explore</h2><p class="mt-3 text-sm text-muted">{{ results.total }} {{ 'story' if results.total == 1 else 'stories' }}</p></div><form method="get" action="{{ request.url.path }}" class="flex items-center gap-2 text-sm"><label for="sort" class="sr-only">Sort biographies</label><select id="sort" name="sort" class="rounded-lg border border-ink/20 bg-white py-2.5 pr-9 pl-3"><option value="name" {% if sort == 'name' %}selected{% endif %}>Name A–Z</option><option value="name_desc" {% if sort == 'name_desc' %}selected{% endif %}>Name Z–A</option></select><button class="rounded-lg border border-forest/25 px-3 py-2.5 text-forest hover:bg-mist">Apply</button></form></div><div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{% for story in stories %}{% include '_biography_card.html' %}{% endfor %}</div>{% include '_pagination.html' %}</section>
+{% block main %}
+<header class="biog-page-head">
+  <div class="biog-container pb-12 sm:pb-14">
+    {{ ui.breadcrumb([('Home', '/'), ('Topics' if topic else 'Biographies', url_for('topic_index') if topic else url_for('biography_index')), (title, none)]) }}
+    <p class="biog-eyebrow mt-10">{{ 'Topic' if topic else fact_label }}</p>
+    <h1 class="biog-title mt-3 wrap-anywhere">{{ title }}</h1>
+    <p class="biog-lead mt-4 max-w-2xl">{{ description }}</p>
+  </div>
+</header>
+<section id="library" class="biog-container scroll-mt-24 pt-12" aria-labelledby="library-heading">
+  <div class="flex flex-wrap items-end justify-between gap-5 border-b border-line pb-5">
+    <div>
+      <h2 id="library-heading" class="biog-h2">Stories to explore</h2>
+      <p class="biog-meta mt-1.5 tabular-nums"><span class="font-semibold text-ink">{{ '{:,}'.format(results.total) }}</span> {{ 'biography' if results.total == 1 else 'biographies' }}</p>
+    </div>
+    {% if results.total > 1 %}
+    <form method="get" action="{{ request.url.path }}" class="flex items-center gap-2">
+      <label for="sort" class="text-sm text-muted">Sort</label>
+      <select id="sort" name="sort" class="biog-select"><option value="name" {% if sort == 'name' %}selected{% endif %}>Name A–Z</option><option value="name_desc" {% if sort == 'name_desc' %}selected{% endif %}>Name Z–A</option></select>
+      <button class="biog-outline min-h-10 rounded-lg px-3.5 py-2 text-sm">Apply</button>
+    </form>
+    {% endif %}
+  </div>
+  {% if stories %}
+  <div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{% for story in stories %}{% include '_biography_card.html' %}{% endfor %}</div>
+  {% else %}
+  <div class="biog-empty mt-8"><div class="biog-empty-icon">{{ ui.icon('book', 'size-5') }}</div><h3 class="biog-h3 mt-5 text-xl">Nothing here yet</h3><p class="mx-auto mt-2 max-w-md text-muted">Explore the full collection to find your next story.</p><a href="{{ url_for('biography_index') }}" class="biog-button mt-6">Browse all biographies</a></div>
+  {% endif %}
+  {% include '_pagination.html' %}
+</section>
 {% endblock %}

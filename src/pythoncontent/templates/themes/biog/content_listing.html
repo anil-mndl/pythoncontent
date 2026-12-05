@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% import '_biog_ui.html' as ui %}
+{% block title %}Articles | {{ site_theme.name }}{% endblock %}
+{% block description %}Explore articles and fresh perspectives from {{ site_theme.name }}.{% endblock %}
+{% block main %}
+<header class="biog-page-head">
+  <div class="biog-container pb-12 sm:pb-14">
+    {{ ui.breadcrumb([('Home', '/'), ('Articles', none)]) }}
+    <p class="biog-eyebrow mt-10">Fresh perspectives</p>
+    <h1 id="articles-heading" class="biog-title mt-3">Articles</h1>
+    <form role="search" method="get" action="{{ url_for('article_index') }}" class="biog-search mt-8">
+      {{ ui.icon('search', 'size-5 shrink-0 text-muted') }}
+      <label for="article-search" class="sr-only">Search articles</label>
+      <input id="article-search" name="q" type="search" value="{{ query }}" maxlength="200" placeholder="Search articles">
+      <button class="biog-button rounded-[0.8rem] px-6">Search</button>
+    </form>
+  </div>
+</header>
+<section id="library" class="biog-container scroll-mt-24 pt-12" aria-labelledby="articles-heading">
+  <div class="mb-8 flex flex-wrap items-center justify-between gap-4">
+    <p class="biog-meta tabular-nums"><span class="font-semibold text-ink">{{ '{:,}'.format(results.total) }}</span> {{ 'article' if results.total == 1 else 'articles' }}{% if query %} matching “<span class="font-medium text-ink">{{ query }}</span>”{% endif %}</p>
+    {% if query %}<a href="{{ url_for('article_index') }}" class="biog-link text-sm">Clear search</a>{% endif %}
+  </div>
+  {% if articles %}
+  {% include '_article_cards.html' %}
+  {% else %}
+  <div class="biog-empty"><div class="biog-empty-icon">{{ ui.icon('book', 'size-5') }}</div><h2 class="biog-h3 mt-5 text-xl">No articles found</h2><p class="mx-auto mt-2 max-w-md text-muted">{% if query %}Try fewer words or another topic.{% else %}New perspectives will appear here when articles are published.{% endif %}</p>{% if query %}<a href="{{ url_for('article_index') }}" class="biog-button mt-6">View all articles</a>{% endif %}</div>
+  {% endif %}
+  {% include '_pagination.html' %}
+</section>
+{% endblock %}

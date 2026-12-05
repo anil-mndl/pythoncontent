@@ -1,0 +1,25 @@
+{% extends "public_page.html" %}
+{% block reading_content %}
+<div id="contact-notice" class="mb-8 rounded-2xl border border-[#f0d9a8] bg-[#fdf8ec] p-5 sm:p-6" role="note"><h2 class="font-semibold text-ink">A preview, for now</h2><p class="mt-1 text-[0.9375rem] leading-7 text-muted">This form only previews your message in this browser. It does not send a message or save your details. A delivery service has not been connected.</p></div>
+<form id="contact-form" method="dialog" aria-describedby="contact-notice" class="biog-panel space-y-6 p-6 sm:p-8">
+  <div class="grid gap-6 sm:grid-cols-2">
+    <div><label for="contact-name" class="biog-label">Your name <span class="font-normal text-muted">(optional)</span></label><input id="contact-name" name="name" type="text" autocomplete="name" maxlength="200" class="biog-field"></div>
+    <div><label for="contact-email" class="biog-label">Email address <span class="font-normal text-muted">(required)</span></label><input id="contact-email" name="email" type="email" autocomplete="email" maxlength="254" required class="biog-field"></div>
+  </div>
+  <div><label for="contact-subject" class="biog-label">Subject <span class="font-normal text-muted">(required)</span></label><input id="contact-subject" name="subject" type="text" maxlength="200" value="{{ subject }}" required class="biog-field"></div>
+  <div><label for="contact-message" class="biog-label">Your message <span class="font-normal text-muted">(required)</span></label><textarea id="contact-message" name="message" rows="7" maxlength="5000" required aria-describedby="message-help" class="biog-field leading-7"></textarea><p id="message-help" class="mt-2 text-sm leading-6 text-muted">For a correction, include the biography name and the detail you would like reviewed. Maximum 5,000 characters.</p></div>
+  <div class="flex justify-end border-t border-line pt-6"><button id="preview-message" type="button" class="biog-button">Preview message</button></div>
+</form>
+<noscript><p class="mt-5 rounded-xl border border-line p-4 text-sm leading-7 text-muted">JavaScript is needed to preview your message. This form does not send messages.</p></noscript>
+<dialog id="contact-preview" aria-labelledby="preview-heading" aria-describedby="preview-note" class="m-auto max-h-[85vh] w-[calc(100%-2rem)] max-w-xl overflow-y-auto rounded-2xl border border-line bg-white p-6 text-ink shadow-[var(--shadow-panel)] backdrop:bg-ink/50 backdrop:backdrop-blur-sm sm:p-8">
+  <div class="flex items-start justify-between gap-5"><h2 id="preview-heading" class="text-2xl font-bold tracking-[-.025em]">Your message preview</h2><button id="close-preview" type="button" autofocus aria-label="Close message preview" class="biog-outline min-h-9 rounded-lg px-3 py-1.5 text-sm">Close</button></div>
+  <p id="preview-note" class="mt-3 text-[0.9375rem] leading-7 text-muted">This is a local preview. Your message has not been sent.</p>
+  <dl class="mt-6 divide-y divide-line rounded-xl border border-line">
+    <div class="px-4 py-3"><dt class="text-xs font-semibold tracking-[.06em] text-muted uppercase">Name</dt><dd id="preview-name" class="mt-1 text-[0.9375rem] leading-7 wrap-anywhere"></dd></div>
+    <div class="px-4 py-3"><dt class="text-xs font-semibold tracking-[.06em] text-muted uppercase">Email address</dt><dd id="preview-email" class="mt-1 text-[0.9375rem] leading-7 wrap-anywhere"></dd></div>
+    <div class="px-4 py-3"><dt class="text-xs font-semibold tracking-[.06em] text-muted uppercase">Subject</dt><dd id="preview-subject" class="mt-1 text-[0.9375rem] leading-7 wrap-anywhere"></dd></div>
+    <div class="px-4 py-3"><dt class="text-xs font-semibold tracking-[.06em] text-muted uppercase">Message</dt><dd id="preview-body" class="mt-1 text-[0.9375rem] leading-7 whitespace-pre-wrap wrap-anywhere"></dd></div>
+  </dl>
+</dialog>
+<script src="{{ url_for('static', path='contact.js') }}" defer></script>
+{% endblock %}

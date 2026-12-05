@@ -1,4 +1,4 @@
-<!doctype html>
+{% import '_biog_ui.html' as ui %}<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -7,36 +7,63 @@
   <title>{% block title %}Biographies &amp; life stories | {{ site_theme.name }}{% endblock %}</title>
   <link rel="canonical" href="{{ request.url|canonical_url }}">
   {% if request.url.hostname and request.url.hostname.endswith('.ondigitalocean.app') %}<meta name="robots" content="noindex, follow">{% endif %}
+  <meta name="theme-color" content="#ffffff">
   <link rel="stylesheet" href="{{ url_for('static', path=site_theme.css_path) }}?v={{ site_theme.version }}">
   <script src="{{ url_for('static', path='images.js') }}"></script>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232463a6'/%3E%3Cpath d='M8 7v18h8a6 6 0 000-12h-4V7zm4 10h4a2 2 0 010 4h-4z' fill='white'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231c58a4'/%3E%3Cg fill='none' stroke='white' stroke-width='2.2' stroke-linejoin='round'%3E%3Cpath d='M16 10.5c-2-1.6-4.8-2.1-8.5-1.9v13.2c3.7-.2 6.5.3 8.5 1.9 2-1.6 4.8-2.1 8.5-1.9V8.6c-3.7-.2-6.5.3-8.5 1.9Z'/%3E%3Cpath d='M16 10.5v13.2'/%3E%3C/g%3E%3C/svg%3E">
   {% include '_site_integrations_head.html' %}
 </head>
-<body class="biog-site bg-paper font-sans text-ink" data-theme="biog">
+<body class="biog-site flex min-h-screen flex-col bg-paper font-sans text-ink antialiased" data-theme="biog">
   <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-lg focus:bg-forest focus:px-5 focus:py-3 focus:text-white">Skip to content</a>
-  <header class="border-b border-ink/10 bg-white">
-    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-5 px-5 py-5 sm:px-8 lg:flex-nowrap">
+  {% set path = request.url.path %}
+  <header class="biog-header">
+    <div class="biog-container biog-header-inner">
       <a href="/" aria-label="{{ site_theme.name }} home" class="biog-brand">{% include '_brand.html' %}</a>
-      <nav aria-label="Main navigation" class="hidden items-center gap-6 text-sm font-medium lg:flex">
-        <a href="{{ url_for('biography_index') }}" class="hover:text-forest" {% if request.url.path == '/biography' %}aria-current="page"{% endif %}>Biographies</a>
-        {% for label, slug in [('Actresses','actresses'),('Actors','actors'),('Players','players'),('Politicians','politicians')] %}<a href="{{ url_for('category_page', slug=slug) }}" class="hover:text-forest" {% if request.url.path == '/category/' ~ slug %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
-        <a href="{{ url_for('category_index') }}" class="hover:text-forest">All categories</a>
+      <nav aria-label="Main navigation" class="biog-nav">
+        <a href="{{ url_for('biography_index') }}" class="{{ 'is-active' if path == '/biography' or path.startswith('/biography/') }}" {% if path == '/biography' %}aria-current="page"{% endif %}>Biographies</a>
+        {% for label, slug in [('Actresses','actresses'),('Actors','actors'),('Players','players'),('Politicians','politicians')] %}<a href="{{ url_for('category_page', slug=slug) }}" class="{{ 'is-active' if path == '/category/' ~ slug }}" {% if path == '/category/' ~ slug %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+        <a href="{{ url_for('category_index') }}" class="{{ 'is-active' if path == '/categories' }}" {% if path == '/categories' %}aria-current="page"{% endif %}>Categories</a>
       </nav>
-      <details class="relative lg:hidden"><summary class="rounded-lg border border-ink/15 px-4 py-2 text-sm font-medium">Menu</summary><nav aria-label="Mobile navigation" class="absolute top-full right-0 z-30 mt-3 w-64 rounded-xl border border-ink/10 bg-white p-3 shadow-lg">{% for label, path in [('Home','/'),('Biographies','/biography'),('Actresses','/category/actresses'),('Actors','/category/actors'),('Players','/category/players'),('Politicians','/category/politicians'),('All categories','/categories'),('Topics','/tags')] %}<a href="{{ path }}" class="block rounded-lg px-4 py-3 text-sm hover:bg-mist">{{ label }}</a>{% endfor %}</nav></details>
-      <form action="{{ url_for('search') }}" method="get" role="search" aria-label="Site search" class="flex w-full items-center gap-2 rounded-lg border border-ink/15 bg-mist px-3 lg:w-52 xl:w-60">
-        <label class="sr-only" for="biog:header-search">Search Biog</label><svg aria-hidden="true" class="size-4 shrink-0 text-muted" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg>
-        <input id="biog:header-search" name="q" type="search" maxlength="200" placeholder="Search biographies" class="min-w-0 flex-1 bg-transparent py-3 text-sm" value="{{ query|default('') }}"><button aria-label="Submit site search" class="rounded px-1 py-2 text-forest">Go</button>
+      <form action="{{ url_for('search') }}" method="get" role="search" aria-label="Site search" class="biog-header-search">
+        <label class="sr-only" for="biog:header-search">Search Biog</label>
+        {{ ui.icon('search', 'pointer-events-none absolute left-3.5 size-[1.125rem] text-muted') }}
+        <input id="biog:header-search" name="q" type="search" maxlength="200" autocomplete="off" placeholder="Search biographies" value="{{ query|default('') }}">
+        <button aria-label="Submit site search" class="absolute right-1.5 grid size-7 place-items-center rounded-full text-muted transition hover:bg-white hover:text-forest">{{ ui.icon('arrow', 'size-4') }}</button>
       </form>
+      <div class="ml-auto flex items-center gap-1 lg:hidden">
+        <a href="{{ url_for('search') }}" class="biog-icon-button" aria-label="Search biographies">{{ ui.icon('search', 'size-5') }}</a>
+        <details class="group">
+          <summary class="biog-icon-button" aria-label="Menu">{{ ui.icon('menu', 'size-5') }}</summary>
+          <div class="biog-menu-panel">
+            <nav aria-label="Mobile navigation" class="biog-container grid gap-0.5 py-4">
+              {% for label, href in [('Home','/'),('Biographies','/biography'),('Actresses','/category/actresses'),('Actors','/category/actors'),('Players','/category/players'),('Politicians','/category/politicians'),('All categories','/categories'),('Topics','/tags')] %}<a href="{{ href }}" {% if path == href %}aria-current="page" class="text-forest"{% endif %}>{{ label }}{{ ui.icon('chevron', 'size-4 text-muted') }}</a>{% endfor %}
+            </nav>
+          </div>
+        </details>
+      </div>
     </div>
   </header>
-  <main id="main" class="mx-auto max-w-7xl px-5 sm:px-8">{% block content %}{% endblock %}</main>
+  <main id="main" class="flex-1 {% block main_spacing %}pb-20 sm:pb-24{% endblock %}">{% block main %}<div class="biog-container">{% block content %}{% endblock %}</div>{% endblock %}</main>
   {% include '_site_integrations_body.html' %}
-  <footer class="mt-8 border-t border-ink/10 bg-mist">
-    <div class="mx-auto grid max-w-7xl gap-8 px-5 py-12 sm:px-8 md:grid-cols-[1fr_auto]">
-      <div><a href="/" aria-label="{{ site_theme.name }} home" class="biog-brand">{% include '_brand.html' %}</a><p class="mt-4 max-w-sm text-sm leading-7 text-muted">The lives behind the names.<br>Explore a world of people, one biography at a time.</p></div>
-      <nav aria-label="Footer navigation" class="flex flex-wrap items-start gap-x-7 gap-y-4 text-sm font-medium"><a href="{{ url_for('about') }}" class="hover:text-forest">About</a><a href="{{ url_for('contact') }}" class="hover:text-forest">Contact us</a><a href="{{ url_for('terms_page') }}" class="hover:text-forest">Terms of use</a><a href="{{ url_for('privacy_page') }}" class="hover:text-forest">Privacy policy</a><a href="#main" class="hover:text-forest">Back to top</a></nav>
+  <footer class="biog-footer">
+    <div class="biog-container grid gap-12 py-14 lg:grid-cols-[1.2fr_2fr] lg:gap-16 lg:py-16">
+      <div>
+        <a href="/" aria-label="{{ site_theme.name }} home" class="biog-brand text-white [&_.biog-brand-tld]:text-[#8fa1b8] [&_.biog-brand-mark]:bg-white/10 [&_.biog-brand-mark]:shadow-none">{% include '_brand.html' %}</a>
+        <p class="mt-5 max-w-sm text-[0.9375rem] leading-7">The lives behind the names. Explore a world of people, one biography at a time.</p>
+        <a href="{{ url_for('contact') }}" class="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-white hover:underline hover:underline-offset-4">{{ ui.icon('flag', 'size-4') }}Suggest a correction</a>
+      </div>
+      <nav aria-label="Footer navigation" class="grid grid-cols-2 gap-10 sm:grid-cols-3">
+        <div><h2>Explore</h2><ul><li><a href="{{ url_for('biography_index') }}">All biographies</a></li><li><a href="{{ url_for('category_index') }}">Categories</a></li><li><a href="{{ url_for('topic_index') }}">Topics</a></li><li><a href="{{ url_for('search') }}">Search</a></li></ul></div>
+        <div><h2>Popular</h2><ul>{% for label, slug in [('Actresses','actresses'),('Actors','actors'),('Players','players'),('Politicians','politicians')] %}<li><a href="{{ url_for('category_page', slug=slug) }}">{{ label }}</a></li>{% endfor %}</ul></div>
+        <div><h2>{{ site_theme.name }}</h2><ul><li><a href="{{ url_for('about') }}">About</a></li><li><a href="{{ url_for('contact') }}">Contact us</a></li><li><a href="{{ url_for('terms_page') }}">Terms of use</a></li><li><a href="{{ url_for('privacy_page') }}">Privacy policy</a></li></ul></div>
+      </nav>
     </div>
-    <div class="mx-auto max-w-7xl border-t border-ink/10 px-5 py-5 text-sm text-muted sm:px-8">{{ site_theme.name }} · Biographies &amp; life stories</div>
+    <div class="border-t border-white/10">
+      <div class="biog-container flex flex-wrap items-center justify-between gap-4 py-6 text-sm text-[#8fa1b8]">
+        <p>© {{ site_theme.name }} · Biographies &amp; life stories</p>
+        <a href="#main" class="inline-flex items-center gap-2 transition-colors hover:text-white">Back to top{{ ui.icon('up', 'size-4') }}</a>
+      </div>
+    </div>
   </footer>
 </body>
 </html>

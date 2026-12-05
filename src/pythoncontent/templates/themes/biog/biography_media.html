@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% import '_biog_ui.html' as ui %}
+{% block title %}{{ story.name }} {{ mode }} | {{ site_theme.name }}{% endblock %}
+{% block description %}Explore {{ story.name }} through {{ 'conversations and video' if mode=='videos' else 'the milestones of their life' }}.{% endblock %}
+{% block main %}
+{% set view_label, view_eyebrow = mode|capitalize, ('In their own words' if mode == 'videos' else 'A life through time') %}
+{% include '_profile_header.html' %}
+<div class="biog-container grid items-start gap-12 pt-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-14">
+  <section class="min-w-0" aria-label="{{ mode|capitalize }}">
+    {% if mode == 'videos' %}
+    {% if story.videos %}
+    <div class="grid gap-5 sm:grid-cols-2">
+      {% for video in story.videos %}
+      <article class="biog-card group overflow-hidden">
+        <a href="{{ url_for('video_page', youtube_id=video.youtube_id) }}" class="relative flex aspect-video items-center justify-center overflow-hidden bg-[linear-gradient(135deg,#0a1f3b_0%,#1c58a4_100%)] text-white" aria-label="Watch {{ video.title }}">
+          <span aria-hidden="true" class="absolute inset-0 bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:18px_18px] opacity-10"></span>
+          <span class="relative grid size-16 place-items-center rounded-full bg-white text-forest shadow-lg transition duration-200 group-hover:scale-105">{{ ui.icon('play', 'ml-1 size-7') }}</span>
+          <span class="absolute bottom-3 left-4 text-xs font-semibold tracking-[.1em] text-white/75 uppercase">Video</span>
+        </a>
+        <div class="p-5 sm:p-6">
+          <h2 class="biog-h3 wrap-anywhere">{{ video.title }}</h2>
+          <p class="mt-2 line-clamp-3 text-[0.9375rem] leading-6 text-muted">{{ video.description }}</p>
+          <div class="mt-4 flex flex-wrap gap-5 text-sm"><a href="{{ url_for('video_page', youtube_id=video.youtube_id) }}" class="biog-link text-sm">Watch video{{ ui.icon('arrow', 'size-4') }}</a><a href="https://www.youtube.com/watch?v={{ video.youtube_id }}" class="inline-flex items-center gap-1.5 font-medium text-muted hover:text-ink">YouTube{{ ui.icon('external', 'size-3.5') }}</a></div>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="biog-empty"><div class="biog-empty-icon">{{ ui.icon('play', 'ml-0.5 size-5') }}</div><h2 class="biog-h3 mt-5 text-xl">No videos yet</h2><p class="mx-auto mt-2 max-w-md text-muted">There’s still a story to discover. Get to know {{ story.name }} in the biography.</p><a href="{{ url_for('biography', slug=story.slug) }}" class="biog-button mt-6">Read the biography{{ ui.icon('arrow', 'size-4') }}</a></div>
+    {% endif %}
+    {% else %}
+    {% if events %}
+    <ol class="relative ml-2 border-l-2 border-line">
+      {% for event in events %}
+      <li class="relative pb-10 pl-8 last:pb-0 sm:pl-10"><span aria-hidden="true" class="absolute top-1 -left-[11px] size-5 rounded-full border-4 border-white bg-forest shadow-[0_0_0_1px_var(--color-line)]"></span><time class="inline-flex rounded-md bg-tint px-2.5 py-0.5 text-sm font-semibold text-forest tabular-nums">{{ event.year }}</time><h2 class="mt-3 text-xl leading-snug font-bold tracking-[-.02em] wrap-anywhere">{{ event.title }}</h2><p class="mt-2 max-w-2xl text-base leading-7 text-muted wrap-anywhere">{{ event.description }}</p></li>
+      {% endfor %}
+    </ol>
+    {% else %}
+    <div class="biog-empty"><div class="biog-empty-icon">{{ ui.icon('calendar', 'size-5') }}</div><h2 class="biog-h3 mt-5 text-xl">A timeline to come</h2><p class="mx-auto mt-2 max-w-md text-muted">The biography tells the story today. Dated milestones will appear here as the profile grows.</p><a href="{{ url_for('biography', slug=story.slug) }}" class="biog-button mt-6">Read the biography{{ ui.icon('arrow', 'size-4') }}</a></div>
+    {% endif %}
+    {% endif %}
+  </section>
+  <aside class="biog-panel p-6" aria-label="About {{ story.name }}">
+    <p class="biog-eyebrow">The person behind the story</p>
+    <h2 class="mt-3 text-xl font-bold tracking-[-.02em] wrap-anywhere">{{ story.name }}</h2>
+    <p class="mt-1 text-sm font-medium text-muted">{{ story.category }}</p>
+    <p class="mt-4 text-[0.9375rem] leading-7 text-body">{{ story.summary }}</p>
+    <a href="{{ url_for('biography', slug=story.slug) }}" class="biog-link mt-5 text-sm">Read the full biography{{ ui.icon('arrow', 'size-4') }}</a>
+  </aside>
+</div>
+{% endblock %}

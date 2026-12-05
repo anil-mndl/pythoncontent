@@ -1,0 +1,21 @@
+{% import '_biog_ui.html' as ui %}
+<div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+  {% for article in articles %}
+  <article data-article="{{ article.title }}" class="biog-card group overflow-hidden">
+    <a href="{{ url_for('content_detail', kind='article', slug=article.slug) }}" class="flex h-full flex-col">
+      {% if article.cover.kind in ['image', 's3'] %}
+      <img src="{% if article.cover.kind == 's3' %}{{ url_for('content_cover_image', kind='article', slug=article.slug)|string + '?variant=card' }}{% else %}{{ article.cover.src|legacy_image_url }}{% endif %}" alt="{{ article.cover.alt }}" loading="lazy" class="aspect-[16/9] w-full border-b border-line object-cover">
+      {% else %}
+      <div class="artwork artwork-{{ article.cover.tone }} flex aspect-[16/9] items-center justify-center border-b border-line" aria-hidden="true"><span class="text-5xl font-bold tracking-[-.04em]">{{ article.cover.initials }}</span></div>
+      {% endif %}
+      <div class="flex flex-1 flex-col p-6">
+        <p class="biog-card-category">{{ article.category }}</p>
+        <h3 class="biog-card-title text-lg wrap-anywhere">{{ article.title }}</h3>
+        {% if article.published or article.author %}<p class="biog-meta mt-1.5">{% if article.author %}{{ article.author }}{% endif %}{% if article.author and article.published %} · {% endif %}{% if article.published %}<time datetime="{{ article.published }}">{{ article.published }}</time>{% endif %}</p>{% endif %}
+        <p class="biog-card-summary">{{ article.summary }}</p>
+        <span class="biog-card-cta" aria-hidden="true">Read article{{ ui.icon('arrow', 'size-4') }}</span>
+      </div>
+    </a>
+  </article>
+  {% endfor %}
+</div>

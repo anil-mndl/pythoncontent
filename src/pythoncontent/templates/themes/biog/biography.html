@@ -1,34 +1,95 @@
 {% extends 'base.html' %}
+{% import '_biog_ui.html' as ui %}
 {% from '_adsense.html' import unit as ad_unit with context %}
 {% block title %}{{ story.seo.title }} | biog.com{% endblock %}
 {% block description %}{{ story.seo.description }}{% endblock %}
-{% block content %}
-<nav aria-label="Breadcrumb" class="biog-breadcrumb"><a href="/" class="hover:text-forest">Home</a><span aria-hidden="true">/</span><a href="{{ url_for('biography_index') }}" class="hover:text-forest">Biographies</a><span aria-hidden="true">/</span><a href="{{ url_for('category_page', slug=story.category|category_slug) }}" class="hover:text-forest">{{ story.category }}</a><span aria-hidden="true">/</span><span aria-current="page">{{ story.name }}</span></nav>
-<article class="grid items-start gap-8 pb-14 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-10">
-  <div class="order-1 min-w-0 lg:order-2">
-    <header class="border-b border-ink/10 pt-2 pb-7"><p class="biog-eyebrow">Biography</p><h1 class="mt-3 text-4xl font-semibold leading-tight tracking-tight wrap-anywhere sm:text-5xl">{{ story.name }}</h1><div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted"><span>{{ story.reading_minutes }} min read</span>{% if story.get('updated') %}<span>Last updated <time datetime="{{ story.updated.date }}">{{ story.updated.label }}</time></span>{% endif %}</div></header>
-    {% include '_profile_navigation.html' %}
-    <details class="my-7 rounded-lg border border-ink/10 bg-mist p-4"><summary class="text-sm font-semibold text-forest">In this biography</summary><nav aria-label="In this story" class="mt-4"><ul class="space-y-3 text-sm text-muted">{% for section in story.sections %}<li><a href="#{{ section.id }}" class="hover:text-forest hover:underline">{{ section.title }}</a></li>{% endfor %}</ul></nav></details>
-    <div class="biog-prose py-2">{% for section in story.sections %}<section id="{{ section.id }}" aria-labelledby="heading-{{ section.id }}" class="mb-10 scroll-mt-8"><h2 id="heading-{{ section.id }}">{{ section.title }}</h2>{% for paragraph in section.paragraphs %}<p>{{ section|linked_paragraph(loop.index0) }}</p>{% endfor %}</section>{% endfor %}</div>
-    {{ ad_unit('7550460105', 'below-content') }}
-    {% if story.sources %}<section class="border-t border-ink/10 py-6" aria-labelledby="sources-heading"><h2 id="sources-heading" class="text-lg font-semibold">Sources &amp; further reading</h2><ul class="mt-4 space-y-3">{% for source in story.sources %}<li><a href="{{ source.url }}" class="text-sm leading-7 text-forest underline decoration-forest/25 underline-offset-4 hover:decoration-forest">{{ source.name }}</a></li>{% endfor %}</ul></section>{% endif %}
-    <p class="mt-4 rounded-lg bg-mist p-5 text-sm leading-7 text-muted">Help us keep this biography accurate. <a href="{{ url_for('contact') }}?{{ {'subject':story.name}|urlencode }}" class="font-semibold text-forest hover:underline">Suggest a correction</a>.</p>
-  </div>
-  <aside class="order-2 min-w-0 space-y-6 lg:order-1" aria-label="Profile information">
-    <section class="overflow-hidden rounded-xl border border-ink/10 bg-white">
-      <div class="border-b border-ink/10 bg-mist px-6 pt-7 pb-6 text-center">
-        {% if story.cover.kind in ['image','s3'] %}<img src="{{ url_for('biography_cover_image', slug=story.slug)|string + '?variant=detail' if story.cover.kind == 's3' else story.cover.src|legacy_image_url }}" alt="{{ story.cover.alt }}" class="mx-auto size-36 rounded-full border-4 border-white object-cover object-top shadow-sm">{% else %}<div class="artwork artwork-{{ story.cover.tone }} mx-auto flex size-36 items-center justify-center rounded-full border-4 border-white" aria-hidden="true"><span class="text-5xl font-semibold tracking-tight">{{ story.cover.initials }}</span></div>{% endif %}
-        <p class="mt-5 text-sm font-semibold text-forest">{{ story.category }}</p><p class="mt-2 text-xl font-semibold">{{ story.name }}</p><p class="mt-3 text-sm leading-7 text-muted">{{ story.summary }}</p>
+{% block main_spacing %}{% endblock %}
+{% block main %}
+{% if story.cover.kind == 's3' %}{% set cover_url = url_for('biography_cover_image', slug=story.slug)|string + '?variant=detail' %}{% elif story.cover.kind == 'image' %}{% set cover_url = story.cover.src|legacy_image_url %}{% else %}{% set cover_url = none %}{% endif %}
+{% set role = story.get('role') or '' %}
+{% set role_parts = role.split(', ') %}
+{% set role_line = (role_parts[:3]|join(' · ')) if role_parts|length > 3 else role %}
+{% set first_paragraph = story.sections[0].paragraphs[0] if story.sections and story.sections[0].paragraphs else '' %}
+<article>
+  <header class="biog-page-head">
+    <div class="biog-container">
+      {{ ui.breadcrumb([('Home', '/'), ('Biographies', url_for('biography_index')), (story.category, url_for('category_page', slug=story.category|category_slug)), (story.name, none)]) }}
+      <div class="flex flex-col gap-6 pt-8 pb-7 sm:flex-row sm:items-center sm:gap-8 sm:pt-10">
+        {{ ui.portrait(story.cover, cover_url, 'biog-portrait', 'text-4xl', 'eager') }}
+        <div class="min-w-0">
+          <a href="{{ url_for('category_page', slug=story.category|category_slug) }}" class="biog-kicker transition hover:border-forest/30">{{ story.category }}</a>
+          <h1 class="biog-title mt-3 wrap-anywhere">{{ story.name }}</h1>
+          {% if role_line and role_line != story.category %}<p class="mt-2 text-lg font-medium text-body wrap-anywhere">{{ role_line }}</p>{% endif %}
+        </div>
       </div>
-      <div class="px-4">{{ ad_unit('9447185074', 'profile') }}</div>
-      <div class="p-6"><h2 id="facts-heading" class="text-xl font-semibold tracking-tight">Quick facts</h2><dl class="mt-5 divide-y divide-ink/10">{% for fact in story.facts %}<div class="py-4 first:pt-0 last:pb-0"><dt class="mb-2 text-sm font-semibold text-muted">{{ fact.label }}</dt><dd class="text-base leading-7 wrap-anywhere">{% set values = fact['values'] if 'values' in fact else [fact.value] %}{% if fact.key is defined %}<ul class="biog-fact-values">{% for value in values %}<li><a href="{{ url_for('fact_page', key=fact.key, value=value|category_slug) }}">{{ value }}</a></li>{% endfor %}</ul>{% else %}<ul class="space-y-1">{% for value in values %}<li>{{ value }}</li>{% endfor %}</ul>{% endif %}</dd></div>{% else %}<p class="text-sm text-muted">More details to come.</p>{% endfor %}</dl></div>
-    </section>
-    {% if story.tags %}<section class="rounded-xl border border-ink/10 p-6" aria-labelledby="topics-heading"><h2 id="topics-heading" class="text-lg font-semibold">Topics</h2><div class="mt-4 flex flex-wrap gap-2">{% for tag in story.tags %}<a href="{{ url_for('topic_page', slug=tag.slug) }}" class="rounded-md bg-mist px-3 py-2 text-sm text-forest hover:underline">{{ tag.label }}</a>{% endfor %}</div></section>{% endif %}
-  </aside>
+      {% if story.summary and not first_paragraph.startswith(story.summary[:50]) %}<p class="biog-lead max-w-3xl pb-7">{{ story.summary }}</p>{% endif %}
+      <div class="flex flex-wrap items-center gap-x-6 gap-y-2 pb-6 text-sm text-muted">
+        <span class="inline-flex items-center gap-1.5">{{ ui.icon('clock', 'size-4') }}{{ story.reading_minutes }} min read</span>
+        {% if story.get('updated') %}<span class="inline-flex items-center gap-1.5">{{ ui.icon('calendar', 'size-4') }}Last updated <time datetime="{{ story.updated.date }}">{{ story.updated.label }}</time></span>{% endif %}
+      </div>
+      {% include '_profile_navigation.html' %}
+    </div>
+  </header>
+
+  <div class="biog-container grid gap-12 pt-10 sm:pt-12 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-14 xl:grid-cols-[minmax(0,46rem)_21.5rem] xl:justify-between">
+    <div class="min-w-0">
+      {% if story.sections|length > 2 %}
+      <nav aria-label="In this biography" class="biog-contents mb-12 rounded-2xl border border-line bg-mist px-5 py-5 sm:px-6">
+        <p class="text-xs font-semibold tracking-[.08em] text-muted uppercase">In this biography</p>
+        <ol class="mt-2 grid gap-x-8 sm:grid-cols-2">{% for section in story.sections %}<li><a href="#{{ section.id }}" class="flex items-baseline rounded-md py-1.5 text-[0.9375rem] font-medium text-body transition-colors hover:text-forest">{{ section.title }}</a></li>{% endfor %}</ol>
+      </nav>
+      {% endif %}
+      <div class="biog-prose">{% for section in story.sections %}<section id="{{ section.id }}" aria-labelledby="heading-{{ section.id }}"><h2 id="heading-{{ section.id }}">{{ section.title }}</h2>{% for paragraph in section.paragraphs %}<p>{{ section|linked_paragraph(loop.index0) }}</p>{% endfor %}</section>{% endfor %}</div>
+      {{ ad_unit('7550460105', 'below-content') }}
+      {% if story.sources %}
+      <section class="mt-12" aria-labelledby="sources-heading">
+        <h2 id="sources-heading" class="biog-h3">Sources &amp; further reading</h2>
+        <ol class="mt-4 divide-y divide-line rounded-2xl border border-line">{% for source in story.sources %}<li class="flex gap-4 px-5 py-3.5 text-[0.9375rem]"><span class="w-5 shrink-0 text-right text-muted tabular-nums">{{ loop.index }}</span><a href="{{ source.url }}" class="inline-flex min-w-0 items-start gap-1.5 font-medium text-forest underline decoration-forest/25 underline-offset-4 hover:decoration-forest"><span class="wrap-anywhere">{{ source.name }}</span>{{ ui.icon('external', 'mt-1 size-3.5 shrink-0') }}</a></li>{% endfor %}</ol>
+      </section>
+      {% endif %}
+      <div class="mt-12 flex flex-col gap-5 rounded-2xl border border-line bg-mist p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <div class="flex items-start gap-4">
+          <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-white text-forest ring-1 ring-line">{{ ui.icon('flag', 'size-[1.125rem]') }}</span>
+          <div><p class="font-semibold text-ink">Help us keep this biography accurate</p><p class="mt-0.5 text-sm leading-6 text-muted">Spotted an error or something missing? Let our editors know.</p></div>
+        </div>
+        <a href="{{ url_for('contact') }}?{{ {'subject':story.name}|urlencode }}" class="biog-outline shrink-0">Suggest a correction</a>
+      </div>
+    </div>
+
+    <aside class="min-w-0 space-y-6" aria-label="Profile information">
+      {{ ad_unit('9447185074', 'profile') }}
+      <section class="biog-panel overflow-hidden" aria-labelledby="facts-heading">
+        <div class="biog-panel-head"><h2 id="facts-heading" class="biog-h3">Quick facts</h2><span class="text-muted">{{ ui.icon('book', 'size-[1.125rem]') }}</span></div>
+        {% macro fact_rows(facts) %}{% for fact in facts %}
+          <div><dt>{{ fact.label }}</dt><dd>{% set values = fact['values'] if 'values' in fact else [fact.value] %}{% if fact.key is defined %}<ul class="biog-fact-values">{% for value in values %}<li><a href="{{ url_for('fact_page', key=fact.key, value=value|category_slug) }}">{{ value }}</a></li>{% endfor %}</ul>{% else %}<ul class="space-y-0.5">{% for value in values %}<li>{{ value }}</li>{% endfor %}</ul>{% endif %}</dd></div>
+        {% endfor %}{% endmacro %}
+        {% if story.facts %}
+        <dl class="biog-facts">{{ fact_rows(story.facts[:10]) }}</dl>
+        {% if story.facts|length > 10 %}
+        <details class="group border-t border-line">
+          <summary class="flex items-center justify-between px-5 py-3.5 text-sm font-semibold text-forest transition-colors hover:bg-mist sm:px-6"><span class="group-open:hidden">Show all {{ story.facts|length }} facts</span><span class="hidden group-open:inline">Show fewer facts</span>{{ ui.icon('chevron', 'size-4 rotate-90 transition-transform group-open:-rotate-90') }}</summary>
+          <dl class="biog-facts border-t border-line">{{ fact_rows(story.facts[10:]) }}</dl>
+        </details>
+        {% endif %}
+        {% else %}
+        <p class="px-5 py-4 text-[0.9375rem] text-muted sm:px-6">More details to come.</p>
+        {% endif %}
+      </section>
+      {% if story.tags %}
+      <section class="biog-panel p-5 sm:p-6" aria-labelledby="topics-heading">
+        <h2 id="topics-heading" class="biog-h3">Topics</h2>
+        <div class="mt-4 flex flex-wrap gap-2">{% for tag in story.tags %}<a href="{{ url_for('topic_page', slug=tag.slug) }}" class="biog-chip">{{ tag.label }}</a>{% endfor %}</div>
+      </section>
+      {% endif %}
+    </aside>
+  </div>
 </article>
-<section id="related" class="border-t border-ink/10 py-12" aria-label="Related biographies and advertisements">
-  {% if story.related %}<div class="mb-7 flex flex-wrap items-center justify-between gap-4"><h2 id="related-heading" class="text-3xl font-semibold tracking-tight">Biographies you may enjoy</h2><a href="{{ url_for('biography_index') }}" class="text-sm font-semibold text-forest hover:underline">Browse all biographies</a></div>{% endif %}
-  {{ ad_unit('5498177686', 'related', 'autorelaxed') }}
-  {% if story.related %}<div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{% set media_parent_slug = story.slug %}{% for story in story.related %}{% include '_biography_card.html' %}{% endfor %}</div>{% endif %}
+
+<section id="related" class="mt-20 border-t border-line bg-mist py-14 sm:py-16" aria-label="Related biographies and advertisements">
+  <div class="biog-container">
+    {% if story.related %}<div class="mb-8 flex flex-wrap items-end justify-between gap-4"><div><p class="biog-eyebrow">Keep reading</p><h2 id="related-heading" class="biog-h2 mt-2">Biographies you may enjoy</h2></div><a href="{{ url_for('biography_index') }}" class="biog-link">Browse all biographies{{ ui.icon('arrow', 'size-4') }}</a></div>{% endif %}
+    {{ ad_unit('5498177686', 'related', 'autorelaxed') }}
+    {% if story.related %}<div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{% set media_parent_slug = story.slug %}{% for story in story.related %}{% include '_biography_card.html' %}{% endfor %}</div>{% endif %}
+  </div>
 </section>
 {% endblock %}

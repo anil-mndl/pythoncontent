@@ -1,11 +1,93 @@
 {% extends 'base.html' %}
-{% block content %}
-<section class="grid gap-10 border-b border-ink/10 py-12 md:py-16 lg:grid-cols-[1.1fr_1fr] lg:items-center lg:gap-16" aria-labelledby="hero-heading">
-  <div><p class="biog-eyebrow">Biographies &amp; life stories</p><h1 id="hero-heading" class="mt-5 text-[clamp(2.75rem,5vw,4.5rem)] leading-[1.08] font-semibold tracking-tight">The people.<br>The stories.<br><span class="text-forest">The lives behind them.</span></h1><p class="mt-6 max-w-lg text-lg leading-8 text-muted">From familiar faces to remarkable discoveries. Get to know the people who shape our world.</p>{% include '_search_form.html' %}<p class="mt-4 text-sm text-muted">Explore {{ results.total }} biographies. Follow your curiosity.</p></div>
-  {% if stories %}{% set featured = stories[0] %}<aside class="rounded-2xl border border-forest/10 bg-mist p-6 sm:p-8" aria-label="From the collection"><p class="biog-eyebrow">From the collection</p><div class="mt-6 grid grid-cols-[100px_1fr] items-start gap-5 sm:grid-cols-[160px_1fr] sm:gap-7">{% if featured.cover.kind in ['image','s3'] %}<img src="{{ url_for('biography_cover_image', slug=featured.slug)|string + '?variant=card' if featured.cover.kind == 's3' else featured.cover.src|legacy_image_url }}" alt="{{ featured.cover.alt }}" class="aspect-[3/4] w-full rounded-lg object-cover object-top">{% else %}<div class="artwork artwork-{{ featured.cover.tone }} flex aspect-[3/4] items-center justify-center rounded-lg" aria-hidden="true"><span class="text-5xl font-semibold">{{ featured.cover.initials }}</span></div>{% endif %}<div class="min-w-0"><p class="text-sm font-medium text-forest">{{ featured.category }}</p><h2 class="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">{{ featured.name }}</h2><p class="mt-3 line-clamp-4 text-base leading-7 text-muted">{{ featured.summary }}</p></div></div><a href="{{ url_for('biography', slug=featured.slug) }}" class="biog-outline mt-6 w-full">Read the biography</a></aside>{% endif %}
+{% import '_biog_ui.html' as ui %}
+{% block main %}
+{% set with_photos = stories|selectattr('cover.kind', 'in', ['image', 's3'])|list %}
+{% set pool = with_photos if with_photos|length >= 4 else stories %}
+<section class="relative overflow-hidden border-b border-line bg-[linear-gradient(180deg,#f3f7fc_0%,#ffffff_78%)]" aria-labelledby="hero-heading">
+  <div aria-hidden="true" class="pointer-events-none absolute inset-0 bg-[radial-gradient(#1c58a4_1px,transparent_1px)] [background-size:22px_22px] opacity-[.07] [mask-image:radial-gradient(ellipse_60%_70%_at_85%_20%,#000_20%,transparent_70%)]"></div>
+  <div class="biog-container relative grid gap-12 py-14 sm:py-20 lg:grid-cols-[minmax(0,1fr)_26rem] lg:items-center lg:gap-16 xl:grid-cols-[minmax(0,1fr)_28rem] lg:py-24">
+    <div>
+      <p class="biog-kicker"><span class="size-1.5 rounded-full bg-forest"></span>Biographies &amp; life stories</p>
+      <h1 id="hero-heading" class="biog-display mt-6">The people.<br>The stories.<br><span class="text-forest">The lives behind them.</span></h1>
+      <p class="biog-lead mt-6 max-w-xl">From familiar faces to remarkable discoveries. Get to know the people who shape our world.</p>
+      {% include '_search_form.html' %}
+      <div class="mt-5 flex flex-wrap items-center gap-2 text-sm">
+        <span class="mr-1 text-muted">Popular:</span>
+        {% for label, slug in [('Actresses','actresses'),('Actors','actors'),('Players','players'),('Politicians','politicians')] %}<a href="{{ url_for('category_page', slug=slug) }}" class="biog-chip py-1">{{ label }}</a>{% endfor %}
+      </div>
+      <dl class="mt-10 flex flex-wrap gap-x-10 gap-y-4 border-t border-line pt-6">
+        <div class="flex flex-col-reverse"><dt class="biog-meta mt-1">Biographies</dt><dd class="text-2xl font-bold tracking-[-.03em] tabular-nums">{{ '{:,}'.format(results.total) }}</dd></div>
+        {% if categories %}<div class="flex flex-col-reverse"><dt class="biog-meta mt-1">Categories</dt><dd class="text-2xl font-bold tracking-[-.03em] tabular-nums">{{ categories|length }}</dd></div>{% endif %}
+      </dl>
+    </div>
+    {% if pool %}
+    {% set featured = pool[0] %}
+    {% if featured.cover.kind == 's3' %}{% set featured_url = url_for('biography_cover_image', slug=featured.slug)|string + '?variant=card' %}{% elif featured.cover.kind == 'image' %}{% set featured_url = featured.cover.src|legacy_image_url %}{% else %}{% set featured_url = none %}{% endif %}
+    <aside class="relative" aria-label="From the collection">
+      <div aria-hidden="true" class="absolute -inset-4 -z-0 hidden rounded-[2rem] bg-forest/[.04] lg:block"></div>
+      <div class="biog-panel relative overflow-hidden shadow-[var(--shadow-panel)]">
+        <div class="biog-panel-head"><p class="biog-eyebrow">Featured biography</p><span class="biog-meta">{{ featured.category }}</span></div>
+        <div class="p-6 sm:p-7">
+          <div class="flex items-start gap-5">
+            {{ ui.portrait(featured.cover, featured_url, 'size-20 sm:size-24 rounded-2xl', 'text-3xl', 'eager') }}
+            <div class="min-w-0">
+              <h2 class="text-2xl leading-tight font-bold tracking-[-.03em] wrap-anywhere sm:text-[1.75rem]">{{ featured.name }}</h2>
+              <p class="mt-3 line-clamp-4 text-[0.9375rem] leading-7 text-muted">{{ featured.summary }}</p>
+            </div>
+          </div>
+          <a href="{{ url_for('biography', slug=featured.slug) }}" class="biog-button mt-6 w-full">Read the biography{{ ui.icon('arrow', 'size-4') }}</a>
+        </div>
+        {% set more = pool[1:4] %}
+        {% if more %}
+        <div class="border-t border-line bg-mist/60 px-6 py-5 sm:px-7">
+          <p class="text-xs font-semibold tracking-[.08em] text-muted uppercase">More to discover</p>
+          <ul class="mt-3 divide-y divide-line">
+            {% for item in more %}
+            {% if item.cover.kind == 's3' %}{% set item_url = url_for('biography_cover_image', slug=item.slug)|string + '?variant=card' %}{% elif item.cover.kind == 'image' %}{% set item_url = item.cover.src|legacy_image_url %}{% else %}{% set item_url = none %}{% endif %}
+            <li><a href="{{ url_for('biography', slug=item.slug) }}" class="group flex items-center gap-3.5 py-3">{{ ui.portrait(item.cover, item_url, 'size-10 rounded-lg', 'text-sm') }}<span class="min-w-0 flex-1"><span class="block truncate font-semibold text-ink group-hover:text-forest">{{ item.name }}</span><span class="block truncate text-sm text-muted">{{ item.category }}</span></span>{{ ui.icon('chevron', 'size-4 text-muted transition group-hover:translate-x-0.5 group-hover:text-forest') }}</a></li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% endif %}
+      </div>
+    </aside>
+    {% endif %}
+  </div>
 </section>
-<section id="library" class="scroll-mt-6 py-12" aria-labelledby="library-heading">{% include '_catalog_results.html' %}</section>
-<section class="mb-14 grid gap-6 rounded-2xl bg-mist px-6 py-9 sm:px-9 md:grid-cols-[1fr_auto] md:items-center" aria-labelledby="explore-heading"><div><p class="biog-eyebrow">Discover someone new</p><h2 id="explore-heading" class="mt-3 text-3xl font-semibold tracking-tight">A world of lives to explore.</h2><p class="mt-3 max-w-xl text-base leading-7 text-muted">Actors, artists, leaders, athletes, and more. Start with a field that interests you.</p></div><a href="{{ url_for('category_index') }}" class="biog-button">Explore categories</a></section>
+
+{% if categories %}
+<section class="biog-container pt-16 sm:pt-20" aria-labelledby="categories-heading">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div><p class="biog-eyebrow">Browse by field</p><h2 id="categories-heading" class="biog-h2 mt-2">Popular categories</h2></div>
+    <a href="{{ url_for('category_index') }}" class="biog-link">All {{ categories|length }} categories{{ ui.icon('arrow', 'size-4') }}</a>
+  </div>
+  <div class="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    {% for item in (categories|rejectattr('name', 'equalto', 'Other')|sort(attribute='count', reverse=True))[:8] %}
+    <a href="{{ url_for('category_page', slug=item.slug) }}" class="biog-tile group">
+      <span class="min-w-0"><span class="block truncate font-semibold text-ink group-hover:text-forest">{{ item.name }}</span><span class="biog-meta tabular-nums">{{ '{:,}'.format(item.count) }} {{ 'biography' if item.count == 1 else 'biographies' }}</span></span>
+      <span class="grid size-9 shrink-0 place-items-center rounded-full bg-mist text-muted transition group-hover:bg-forest group-hover:text-white">{{ ui.icon('arrow', 'size-4') }}</span>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section id="library" class="biog-container scroll-mt-24 pt-16 sm:pt-20" aria-labelledby="library-heading">{% include '_catalog_results.html' %}</section>
+
+<section class="biog-container pt-16 sm:pt-20" aria-labelledby="explore-heading">
+  <div class="relative overflow-hidden rounded-3xl bg-[linear-gradient(135deg,#1c58a4_0%,#123e74_100%)] px-7 py-12 text-white shadow-[var(--shadow-panel)] sm:px-12 sm:py-14">
+    <div aria-hidden="true" class="pointer-events-none absolute inset-0 bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:22px_22px] opacity-[.08] [mask-image:linear-gradient(90deg,transparent_30%,#000)]"></div>
+    <div class="relative grid gap-8 md:grid-cols-[1fr_auto] md:items-center">
+      <div>
+        <p class="text-[0.8125rem] font-semibold tracking-[.08em] text-[#bcd3f2] uppercase">Discover someone new</p>
+        <h2 id="explore-heading" class="mt-3 text-[clamp(1.75rem,3vw,2.375rem)] leading-tight font-bold tracking-[-.03em]">A world of lives to explore.</h2>
+        <p class="mt-3 max-w-xl text-base leading-7 text-[#d6e3f5]">Actors, artists, leaders, athletes, and more. Start with a field that interests you.</p>
+      </div>
+      <div class="flex flex-wrap gap-3"><a href="{{ url_for('category_index') }}" class="biog-button-light">Explore categories{{ ui.icon('arrow', 'size-4') }}</a><a href="{{ url_for('biography_index') }}" class="biog-button-ghost">All biographies</a></div>
+    </div>
+  </div>
+</section>
+
 {% set articles = articles|default([])|rejectattr('slug', 'in', ['privacy-policy', 'terms-of-use'])|list %}
-{% if articles %}{% include '_article_previews.html' %}{% endif %}
+{% if articles %}<div class="biog-container pt-16 sm:pt-20">{% include '_article_previews.html' %}</div>{% endif %}
 {% endblock %}

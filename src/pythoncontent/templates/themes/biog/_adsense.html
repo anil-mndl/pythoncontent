@@ -1,6 +1,6 @@
 {% macro unit(slot, placement, format='auto') %}
-<section class="biog-ad my-6 min-w-0 border-y border-ink/10 py-5" aria-label="Advertisement" data-ad-placement="{{ placement }}">
-  <p class="mb-3 text-center text-xs text-muted">Advertisement</p>
+<section class="biog-ad biog-ad-{{ placement }}" aria-label="Advertisement" data-ad-placement="{{ placement }}">
+  <p class="biog-ad-label">Advertisement</p>
   <ins class="adsbygoogle" style="display:block"
        data-ad-client="ca-pub-1958422998024560"
        data-ad-slot="{{ slot }}"

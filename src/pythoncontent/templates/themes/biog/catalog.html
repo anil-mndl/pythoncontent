@@ -1,7 +1,15 @@
 {% extends 'base.html' %}
+{% import '_biog_ui.html' as ui %}
 {% block title %}{{ 'Search biographies' if mode == 'search' else (category ~ ' biographies' if mode == 'category' else 'All biographies') }} | {{ site_theme.name }}{% endblock %}
-{% block content %}
-<nav aria-label="Breadcrumb" class="biog-breadcrumb"><a href="/" class="hover:text-forest">Home</a><span aria-hidden="true">/</span>{% if mode == 'category' %}<a href="{{ url_for('category_index') }}" class="hover:text-forest">Categories</a><span aria-hidden="true">/</span>{% endif %}<span aria-current="page">{{ category if mode == 'category' else ('Search' if mode == 'search' else 'Biographies') }}</span></nav>
-<section class="border-b border-ink/10 pt-5 pb-10"><p class="biog-eyebrow">{{ 'Find a life story' if mode == 'search' else 'Discover the people behind the names' }}</p><h1 class="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">{{ 'Search results' if mode == 'search' else (category ~ ' biographies' if mode == 'category' else 'All biographies') }}</h1><p class="mt-5 max-w-2xl text-lg leading-8 text-muted">{% if mode == 'search' %}Find biographies by name, profession, or a detail in their story.{% elif mode == 'category' %}Explore the careers, achievements, and personal stories of people in {{ category|lower }}.{% else %}Familiar names. Unexpected discoveries. Explore the complete biography collection.{% endif %}</p>{% include '_search_form.html' %}</section>
-<section id="library" class="scroll-mt-6 py-10 pb-16" aria-labelledby="library-heading">{% include '_catalog_results.html' %}</section>
+{% block main %}
+<header class="biog-page-head">
+  <div class="biog-container pb-12 sm:pb-14">
+    {% if mode == 'category' %}{{ ui.breadcrumb([('Home', '/'), ('Categories', url_for('category_index')), (category, none)]) }}{% else %}{{ ui.breadcrumb([('Home', '/'), ('Search' if mode == 'search' else 'Biographies', none)]) }}{% endif %}
+    <p class="biog-eyebrow mt-10">{{ 'Find a life story' if mode == 'search' else ('Category' if mode == 'category' else 'The collection') }}</p>
+    <h1 class="biog-title mt-3 wrap-anywhere">{{ 'Search results' if mode == 'search' else (category ~ ' biographies' if mode == 'category' else 'All biographies') }}</h1>
+    <p class="biog-lead mt-4 max-w-2xl">{% if mode == 'search' %}Find biographies by name, profession, or a detail in their story.{% elif mode == 'category' %}Explore the careers, achievements, and personal stories of people in {{ category|lower }}.{% else %}Familiar names. Unexpected discoveries. Explore the complete biography collection.{% endif %}</p>
+    {% include '_search_form.html' %}
+  </div>
+</header>
+<section id="library" class="biog-container scroll-mt-24 pt-12" aria-labelledby="library-heading">{% include '_catalog_results.html' %}</section>
 {% endblock %}

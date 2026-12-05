@@ -1,0 +1,8 @@
+{% extends 'base.html' %}
+{% block title %}Biography not found | {{ site_theme.name }}{% endblock %}
+{% block description %}Find your next story in the {{ site_theme.name }} biography collection.{% endblock %}
+{% block main %}
+{% set kicker, heading, message = 'A missing chapter', 'Biography not found', 'We couldn’t find that profile. There are more lives to discover in the collection.' %}
+{% set cta_href, cta_label = url_for('biography_index'), 'Explore all biographies' %}
+{% include '_not_found.html' %}
+{% endblock %}
