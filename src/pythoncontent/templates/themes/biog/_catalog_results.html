@@ -2,7 +2,7 @@
 <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
   <div>
     <p class="biog-eyebrow">{{ 'Recently added' if mode == 'home' else ('Search' if mode == 'search' else 'The collection') }}</p>
-    <h2 id="library-heading" class="biog-h2 mt-2">{{ 'Explore biographies' if mode == 'home' else ('Your results' if mode == 'search' else 'Browse the collection') }}</h2>
+    <h2 id="library-heading" class="biog-h2 mt-2">{{ 'New biographies' if mode == 'home' else ('Your results' if mode == 'search' else 'Browse the collection') }}</h2>
   </div>
   <p class="biog-meta tabular-nums"><span class="font-semibold text-ink">{{ '{:,}'.format(results.total) }}</span> {{ 'biography' if results.total == 1 else 'biographies' }}{% if query %} matching “<span class="font-medium text-ink">{{ query }}</span>”{% endif %}</p>
 </div>
@@ -30,8 +30,8 @@
   <p class="mx-auto mt-2 max-w-md text-base leading-7 text-muted">Search for a person, profession, or place to explore their story.</p>
 </div>
 {% elif stories %}
-{# Home shows at most 18 cards: a multiple of both 2 and 3, so the grid's last row is full. #}
-<div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{% for story in (stories[:18] if mode == 'home' else stories) %}{% include '_biography_card.html' %}{% endfor %}</div>
+{# Home shows at most 18 cards (a multiple of 2 and 3, so the last row is full), skipping people featured higher up. #}
+<div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{% for story in ((home_recent|default(stories))[:18] if mode == 'home' else stories) %}{% include '_biography_card.html' %}{% endfor %}</div>
 {% else %}
 <div class="biog-empty mt-8">
   <div class="biog-empty-icon">{{ ui.icon('book', 'size-5') }}</div>

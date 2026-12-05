@@ -81,6 +81,9 @@ def index(request: Request, q: str = Query(default="",max_length=200),
         return RedirectResponse("/search?"+urlencode({"q":q.strip(),**({"category":category} if category != "All" else {})}),status_code=302)
     context = catalog_context(request,mode="home",page_size=20 if hasattr(request.state.database, 'browse_recent') else 9)
     context['articles'] = article_previews(request.state.database)
+    home_sections = getattr(request.state.database, 'home_sections', None)
+    if home_sections is not None:
+        context['home'] = home_sections()
     return templates.TemplateResponse(request=request,name="index.html",context=context)
 
 

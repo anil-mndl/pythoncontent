@@ -291,6 +291,9 @@ class LegacyPostgresDatabase:
     def browse_recent(self, *, page_size=20):
         return self._snapshot().browse_recent(page_size=page_size)
 
+    def home_sections(self, **options):
+        return self._snapshot().home_sections(**options)
+
     def list_content_summaries(self, kind=None, query='', page=1, page_size=20):
         return self._catalog().list_content_summaries(kind, query, page, page_size)
 

@@ -2,11 +2,23 @@
 
 from collections import Counter, defaultdict
 from copy import deepcopy
+from datetime import datetime, timezone
 
 from pythoncontent.catalog import CatalogPage, CategoryCount, card_payload, category_slug, searchable_text, search_terms
 from pythoncontent.database import _summary_page, _validate_summary_options
-from pythoncontent.editorial_queue import EditorialQueue
+from pythoncontent.editorial_queue import EditorialQueue, _hits
 from pythoncontent.legacy_urls import FactAliases
+
+# Home page section sizes. Each person appears in at most one section.
+HOME_POPULAR = 8
+HOME_FEATURED_POOL = 40
+HOME_SPOTLIGHT = 3
+HOME_UPDATED = 6
+HOME_FIELDS = 3
+HOME_FIELD_PICKS = 4
+HOME_RECENT = 18
+# The legacy catch-all bucket is not a field worth featuring.
+_UNFEATURED_CATEGORIES = frozenset({'Other'})
 
 
 class PublicCatalog:
@@ -43,6 +55,17 @@ class PublicCatalog:
         self._discovery_metadata = discovery_metadata or {}
         self._link_discovery = None
         self._editorial_queue = EditorialQueue(editorial_records, popularity_available=popularity_available)
+        hits = {}
+        if popularity_available:
+            for record in editorial_records:
+                value = _hits(record.get('hits')) if record.get('kind') == 'biography' else None
+                if value:
+                    hits[record.get('slug')] = value
+        self._popular = tuple(sorted((document for document in self._biographies if document['slug'] in hits),
+                                     key=lambda document: (-hits[document['slug']], document['name'].casefold(), document['slug'])))
+        # Stable sort: people updated on the same day stay newest-added first.
+        self._updated = tuple(sorted((document for document in self._recent if document.get('updated')),
+                                     key=lambda document: document['updated']['date'], reverse=True))
 
     def editorial_queue(self):
         return self._editorial_queue
@@ -84,6 +107,56 @@ class PublicCatalog:
     def browse_recent(self, *, page_size=20):
         return CatalogPage(deepcopy([self._cards[document['slug']] for document in self._recent[:page_size]]),
                            len(self._biographies), 1, page_size)
+
+    def home_sections(self, *, today=None):
+        """Cards for each home page section; no person is repeated across sections.
+
+        Popularity is the imported legacy hit count. The featured biography
+        rotates daily through well-read people with a photo, below the
+        most-popular list so the two never overlap.
+        """
+        today = today or datetime.now(timezone.utc).date()
+        shown = set()
+
+        def take(documents, limit):
+            picked = []
+            for document in documents:
+                if len(picked) == limit:
+                    break
+                if document['slug'] not in shown:
+                    shown.add(document['slug'])
+                    picked.append(document)
+            return picked
+
+        def card(document, **extra):
+            return dict(deepcopy(self._cards[document['slug']]), **deepcopy(extra))
+
+        ranking = self._popular or self._recent
+        popular = take(self._popular, HOME_POPULAR)
+        candidates = [document for document in ranking if document['slug'] not in shown]
+        pool = ([document for document in candidates if document['cover']['kind'] in ('image', 's3')]
+                or candidates)[:HOME_FEATURED_POOL]
+        start = today.toordinal() % len(pool) if pool else 0
+        lead = take(pool[start:] + pool[:start], 1 + HOME_SPOTLIGHT)
+        updated = take(self._updated, HOME_UPDATED)
+        fields = []
+        top_categories = sorted((item for item in self._categories if item[0] not in _UNFEATURED_CATEGORIES),
+                                key=lambda item: (-item[1], item[0].casefold()))
+        for name, count in top_categories[:HOME_FIELDS]:
+            picks = take((document for document in ranking if document['category'] == name), HOME_FIELD_PICKS)
+            if picks:
+                fields.append({'name': name, 'slug': category_slug(name), 'count': count,
+                               'people': [card(document) for document in picks]})
+        recent = take(self._recent, HOME_RECENT)
+        return {
+            'featured': card(lead[0], updated=lead[0].get('updated'), reading_minutes=lead[0].get('reading_minutes'))
+                        if lead else None,
+            'spotlight': [card(document) for document in lead[1:]],
+            'popular': [card(document) for document in popular],
+            'updated': [card(document, updated=document['updated']) for document in updated],
+            'fields': fields,
+            'recent': [card(document) for document in recent],
+        }
 
     def list_content_summaries(self, kind=None, query='', page=1, page_size=20):
         _validate_summary_options(kind, query, page, page_size)

@@ -7,11 +7,15 @@
     <div class="flex items-center gap-4">
       {{ ui.portrait(story.cover, cover_url, 'size-16', 'text-xl') }}
       <div class="min-w-0 flex-1">
-        <p class="biog-card-category">{{ story.category }}</p>
+        {% if story.category != 'Other' %}<p class="biog-card-category">{{ story.category }}</p>{% endif %}
         <h3 class="biog-card-title wrap-anywhere">{{ story.name }}</h3>
       </div>
     </div>
     {% if story.summary %}<p class="biog-card-summary">{{ story.summary }}</p>{% endif %}
+    {%- if show_updated|default(false) and story.updated %}
+    <span class="mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-1 pt-5"><span class="biog-card-cta mt-0 pt-0" aria-hidden="true">Read biography{{ ui.icon('arrow', 'size-4') }}</span><span class="inline-flex items-center gap-1.5 text-[0.8125rem] text-muted">{{ ui.icon('calendar', 'size-3.5') }}Updated <time datetime="{{ story.updated.date }}">{{ story.updated.label }}</time></span></span>
+    {%- else %}
     <span class="biog-card-cta" aria-hidden="true">Read biography{{ ui.icon('arrow', 'size-4') }}</span>
+    {%- endif %}
   </a>
 </article>
