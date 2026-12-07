@@ -13,6 +13,7 @@ from typing import Callable
 
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from pythoncontent.cache_resources import graph_size
 from pythoncontent.themes import get_theme
 from pythoncontent.page_dependencies import affected_page
 from pythoncontent.site_integrations import DISABLED_INTEGRATIONS
@@ -21,11 +22,16 @@ from pythoncontent.site_integrations import DISABLED_INTEGRATIONS
 CacheKey = tuple[str, str, bytes, bytes, bytes]
 DEFAULT_TTL_SECONDS = 86400
 DEFAULT_MAX_ENTRIES = 2048
+DEFAULT_MAX_BYTES = 32 * 1024**2
+# Conservatively cover the OrderedDict node/hash-table allocation, stored
+# (page, expiry, size) tuple, float deadline and integer size for each entry.
+# This exceeds their combined one-entry allocation on supported CPython.
+_ENTRY_OVERHEAD = 512
 logger = logging.getLogger(__name__)
 
 
 def _key_size(key: CacheKey) -> int:
-    return len(key[0].encode("utf-8")) + len(key[1].encode("utf-8")) + sum(len(part) for part in key[2:])
+    return graph_size(key)
 
 
 @dataclass(frozen=True)
@@ -42,10 +48,20 @@ class CachedPage:
         object.__setattr__(self, "dependencies", frozenset(self.dependencies))
 
 
+def _entry_size(key: CacheKey, page: CachedPage) -> int:
+    """Charge owned key/page graphs plus conservative per-entry bookkeeping.
+
+    Immutable objects shared by multiple entries are charged to every entry.
+    The payload-only max_page_bytes limit remains independent of this retained
+    size, which includes Python headers, containers and dependency metadata.
+    """
+    return _key_size(key) + graph_size(page) + _ENTRY_OVERHEAD
+
+
 class PageCache:
     def __init__(
         self, ttl_seconds: float = DEFAULT_TTL_SECONDS, max_entries: int = DEFAULT_MAX_ENTRIES,
-        max_bytes: int = 64 * 1024**2, max_page_bytes: int = 2 * 1024**2,
+        max_bytes: int = DEFAULT_MAX_BYTES, max_page_bytes: int = 2 * 1024**2,
         clock: Callable[[], float] = time.monotonic,
         refresh_ahead_seconds: float | None = None, stale_seconds: float = 300,
     ):
@@ -69,22 +85,24 @@ class PageCache:
         self._lock = RLock()
         self._entries: OrderedDict[CacheKey, tuple[CachedPage, float, int]] = OrderedDict()
         self._total_bytes = 0
+        self._counters = dict(hits=0, misses=0, evictions=0, rejections=0)
         self._generations: dict[str, int] = {}
         self._sequence = 0
         self._epoch = 0
 
     @classmethod
-    def from_environment(cls):
+    def from_environment(cls, environ=None):
+        env = os.environ if environ is None else environ
         values = {}
         for field, suffix, default, converter in (
             ("ttl_seconds", "TTL_SECONDS", str(DEFAULT_TTL_SECONDS), float),
             ("max_entries", "MAX_ENTRIES", str(DEFAULT_MAX_ENTRIES), int),
-            ("max_bytes", "MAX_BYTES", str(64 * 1024**2), int),
+            ("max_bytes", "MAX_BYTES", str(DEFAULT_MAX_BYTES), int),
             ("max_page_bytes", "MAX_PAGE_BYTES", str(2 * 1024**2), int),
         ):
             variable = "PAGE_CACHE_" + suffix
             try:
-                value = converter(os.environ.get(variable, default))
+                value = converter(env.get(variable, default))
                 if field == "ttl_seconds":
                     valid = math.isfinite(value) and value >= 0
                 else:
@@ -96,9 +114,9 @@ class PageCache:
             values[field] = value
         for field, suffix in (("refresh_ahead_seconds", "REFRESH_AHEAD_SECONDS"), ("stale_seconds", "STALE_SECONDS")):
             variable = "PAGE_CACHE_" + suffix
-            if variable in os.environ:
+            if variable in env:
                 try:
-                    value = float(os.environ[variable])
+                    value = float(env[variable])
                     if not math.isfinite(value) or value < 0:
                         raise ValueError("out of range")
                 except (ValueError, OverflowError) as error:
@@ -110,8 +128,10 @@ class PageCache:
     def enabled(self) -> bool:
         return self.ttl_seconds > 0
 
-    def _remove(self, key: CacheKey):
+    def _remove(self, key: CacheKey, *, eviction: bool = False):
         self._total_bytes -= self._entries.pop(key)[2]
+        if eviction:
+            self._counters["evictions"] += 1
 
     def _expire(self, now: float):
         for key, (_, expires_at, _) in tuple(self._entries.items()):
@@ -123,14 +143,18 @@ class PageCache:
             generation = self._generations.get(key[0], self._epoch)
             entry = self._entries.get(key)
             if entry is None:
+                self._counters["misses"] += 1
                 return None, generation
             now = self._clock()
             if not self.enabled or entry[1] + self.stale_seconds <= now:
                 self._remove(key)
+                self._counters["misses"] += 1
                 return None, generation
             if not allow_stale and entry[1] <= now:
+                self._counters["misses"] += 1
                 return None, generation
             self._entries.move_to_end(key)
+            self._counters["hits"] += 1
             return entry[0], generation
 
     def needs_refresh(self, key: CacheKey) -> bool:
@@ -138,25 +162,43 @@ class PageCache:
             entry = self._entries.get(key)
             return entry is not None and self._clock() >= entry[1] - self.refresh_ahead_seconds
 
+    def _reject_oversized(self):
+        # Streaming capture can hit its limit without constructing a CachedPage.
+        with self._lock:
+            self._counters["rejections"] += 1
+
     def store(self, key: CacheKey, page: CachedPage, generation: int) -> bool:
         payload_size = len(page.body) + sum(len(name) + len(value) for name, value in page.headers)
-        size = payload_size + _key_size(key) + sum(len(kind.encode()) + len(slug.encode()) for kind, slug in page.dependencies)
+        size = _entry_size(key, page)
         with self._lock:
             if not self.enabled or generation != self._generations.get(key[0], self._epoch):
                 return False
+            if payload_size > self.max_page_bytes or size > self.max_bytes:
+                self._reject_oversized()
+                return False
             now = self._clock()
             self._expire(now)
-            if payload_size > self.max_page_bytes or size > self.max_bytes:
-                return False
             if key in self._entries:
                 self._remove(key)
             while self._entries and (len(self._entries) >= self.max_entries or self._total_bytes + size > self.max_bytes):
                 victim = next((candidate for candidate, (_, expires_at, _) in self._entries.items()
                                if expires_at <= now), next(iter(self._entries)))
-                self._remove(victim)
+                self._remove(victim, eviction=True)
             self._entries[key] = page, now + self.ttl_seconds, size
             self._total_bytes += size
             return True
+
+    def stats(self) -> dict[str, int]:
+        """Return a locked snapshot of lifetime counters and retained usage.
+
+        Each lookup counts once, including coalesced-request retries. Returning
+        an allowed stale page is a hit; refusing stale data is a miss. Evictions
+        count capacity removals, excluding expiry and explicit invalidation.
+        Rejections count oversized HTML capture/admission attempts, excluding
+        disabled/generation guards.
+        """
+        with self._lock:
+            return dict(self._counters, current_bytes=self._total_bytes, entries=len(self._entries))
 
     def invalidate_content(self, tenant_id: str, before: dict | None, after: dict | None):
         with self._lock:
@@ -333,9 +375,12 @@ class PageCacheMiddleware:
             async def discard(message):
                 pass
             try:
-                # Never reuse a request-local relational snapshot for a rebuild.
+                # Start a new request view while reusing the shared public
+                # catalog instead of selecting the fresh editing/API view.
                 database = refresh_scope['state'].get('database')
-                for_request = getattr(database, 'for_request', None)
+                for_request = getattr(database, 'for_public_request', None)
+                if for_request is None:
+                    for_request = getattr(database, 'for_request', None)
                 if for_request is not None:
                     refresh_scope['state']['database'] = for_request()
                 render = asyncio.create_task(self._render(refresh_scope, receive, discard, cache, key, generation))
@@ -378,7 +423,10 @@ class PageCacheMiddleware:
                 response_headers = tuple((bytes(name), bytes(value)) for name, value in message.get("headers", ()) if name.lower() != b"x-page-cache")
                 response_status = message["status"]
                 captured_size = sum(len(name) + len(value) for name, value in response_headers)
-                capture = _response_cacheable(message) and captured_size <= capture_limit
+                cacheable = _response_cacheable(message)
+                capture = cacheable and captured_size <= capture_limit
+                if cacheable and not capture:
+                    cache._reject_oversized()
                 message = {**message, "headers": _diagnostic_headers(message.get("headers", ()), b"MISS" if capture else b"BYPASS")}
             elif message["type"] == "http.response.body":
                 if capture:
@@ -389,6 +437,7 @@ class PageCacheMiddleware:
                     else:
                         captured.clear()
                         capture = False
+                        cache._reject_oversized()
                 if not message.get("more_body", False):
                     complete = True
             await send(message)

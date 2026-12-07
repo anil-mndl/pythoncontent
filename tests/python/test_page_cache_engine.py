@@ -1,13 +1,18 @@
 import asyncio
+from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import FrozenInstanceError
+import sys
 from threading import Barrier
 from types import SimpleNamespace
 
 import pytest
 
+from pythoncontent import page_cache as cache_module
+from pythoncontent.cache_resources import graph_size
 from pythoncontent.page_cache import CachedPage, PageCache, PageCacheMiddleware
 from pythoncontent.themes import get_theme
+from test_legacy_database import source
 
 
 def key(tenant="alpha", host=b"alpha.test", path=b"/", query=b"", scheme="http"):
@@ -58,29 +63,146 @@ def test_lru_limit_promotes_reads():
 
 
 def test_byte_limits_include_header_bytes_and_replacement_accounting():
-    response = page(b"123", ((b"h", b"v"),))  # Five bytes per entry.
-    key_bytes = len(b"alphahttpalpha.test/one")
-    cache = PageCache(max_bytes=2 * (key_bytes + 5), max_page_bytes=5)
+    response = page(b"123", ((b"h", b"v"),))  # Five payload bytes per entry.
+    size = cache_module._entry_size(key(path=b"/one"), response)
+    cache = PageCache(max_bytes=2 * size, max_page_bytes=5)
     assert put(cache, key(path=b"/one"), response)
     assert put(cache, key(path=b"/two"), response)
+    assert cache.stats()["current_bytes"] == 2 * size
     assert put(cache, key(path=b"/one"), response)
+    assert cache.stats()["current_bytes"] == 2 * size
     assert not put(cache, key(path=b"/big"), page(b"1234", ((b"h", b"v"),)))
     assert put(cache, key(path=b"/new"), response)
     assert cache.lookup(key(path=b"/two"))[0] is None
     assert cache.lookup(key(path=b"/one"))[0] == response
     assert cache.lookup(key(path=b"/new"))[0] == response
-    assert not put(PageCache(max_bytes=4), key(), response)
+    current_size = cache_module._entry_size(key(path=b"/one"), response)
+    assert not put(PageCache(max_bytes=current_size - 1), key(path=b"/one"), response)
 
 
 def test_cache_byte_budget_includes_exact_url_and_tenant_bytes():
     response = page(b"123", ((b"h", b"v"),))
-    cache = PageCache(max_bytes=40, max_page_bytes=5)
+    size = cache_module._entry_size(key(), response)
+    cache = PageCache(max_bytes=size, max_page_bytes=5)
     assert put(cache, key(), response)
-    assert not put(cache, key(query=b"unknown=" + b"x" * 40), response)
+    assert not put(cache, key(query=b"unknown=" + b"x" * size), response)
     assert cache.lookup(key())[0] == response
     assert put(cache, key(tenant="beta"), response)
     assert cache.lookup(key())[0] is None
     assert cache.lookup(key(tenant="beta"))[0] == response
+
+
+def test_retained_size_accounts_for_key_page_dependencies_and_bookkeeping():
+    cache_key = key(tenant="ténant", query=b"page=2")
+    response = CachedPage(200, ((b"content-type", b"text/html"),), b"body",
+                          frozenset({("biography", "some-person"), ("article", "other-story")}))
+    cache = PageCache()
+    assert put(cache, cache_key, response)
+    # The retained graph includes every Python container, instance dictionary,
+    # string and bytes object, even when the actual payload is tiny.
+    owned_bytes = graph_size((cache_key, response))
+    record = cache._entries[cache_key]
+    bookkeeping = (sys.getsizeof(cache._entries) - sys.getsizeof(OrderedDict())
+                   + sys.getsizeof(record) + sys.getsizeof(record[1]) + sys.getsizeof(record[2]))
+    assert cache._total_bytes >= owned_bytes + bookkeeping
+    assert cache._total_bytes == cache_module._entry_size(cache_key, response)
+
+
+def test_exact_retained_size_limit_accepts_equal_size_and_rejects_one_byte_less():
+    cache_key, response = key(), page()
+    size = cache_module._entry_size(cache_key, response)
+    assert put(PageCache(max_bytes=size), cache_key, response)
+    cache = PageCache(max_bytes=size - 1)
+    assert not put(cache, cache_key, response)
+    assert cache.stats()["current_bytes"] == cache.stats()["entries"] == 0
+
+
+def test_oversized_metadata_rejection_keeps_useful_pages_and_lru_order():
+    response = page(b"small")
+    cache_key = key(path=b"/one")
+    size = cache_module._entry_size(cache_key, response)
+    cache = PageCache(max_bytes=2 * size, max_page_bytes=100)
+    assert put(cache, cache_key, response)
+    assert put(cache, key(path=b"/two"), response)
+    oversized = CachedPage(200, (), b"tiny", frozenset({("biography", "x" * (2 * size))}))
+    assert not put(cache, key(path=b"/big"), oversized)
+    assert cache.stats()["entries"] == 2
+    assert cache.stats()["evictions"] == 0
+    assert cache.stats()["rejections"] == 1
+    assert put(cache, key(path=b"/new"), response)
+    assert cache.lookup(cache_key)[0] is None
+    assert cache.lookup(key(path=b"/two"))[0] == response
+
+
+def test_hot_page_survives_repeated_byte_budget_evictions():
+    response = page()
+    hot = key(query=b"hot")
+    cache = PageCache(max_bytes=2 * cache_module._entry_size(hot, response))
+    assert put(cache, hot, response)
+    for index in range(12):
+        assert cache.lookup(hot)[0] == response
+        assert put(cache, key(query=f"{index:03}".encode()), response)
+    assert cache.lookup(hot)[0] == response
+    assert cache.stats()["entries"] == 2
+    assert cache.stats()["evictions"] == 11
+
+
+def test_concurrent_stores_and_stats_preserve_the_retained_byte_budget():
+    response = CachedPage(200, ((b"x-small", b"v"),), b"p",
+                          frozenset({("biography", "shared-person")}))
+    size = cache_module._entry_size(key(query=b"000"), response)
+    cache = PageCache(max_bytes=4 * size)
+    start = Barrier(8)
+
+    def store_many(worker):
+        start.wait()
+        for index in range(80):
+            cache_key = key(query=f"{worker * 80 + index:03}".encode())
+            assert put(cache, cache_key, response)
+            snapshot = cache.stats()
+            assert 0 <= snapshot["current_bytes"] <= cache.max_bytes
+            assert snapshot["entries"] <= 4
+
+    with ThreadPoolExecutor(max_workers=8) as executor:
+        list(executor.map(store_many, range(8)))
+    snapshot = cache.stats()
+    assert snapshot["entries"] == 4
+    assert snapshot["current_bytes"] == sum(cache_module._entry_size(cache_key, entry[0])
+                                            for cache_key, entry in cache._entries.items())
+    assert snapshot["evictions"] == 636
+
+
+def test_stats_count_each_lookup_size_rejection_and_capacity_eviction():
+    now = [0.0]
+    cache = PageCache(ttl_seconds=5, stale_seconds=2, max_entries=1,
+                      max_page_bytes=40, clock=lambda: now[0])
+    assert cache.stats() == dict(hits=0, misses=0, evictions=0, rejections=0,
+                                current_bytes=0, entries=0)
+    response = page()
+    assert cache.lookup(key())[0] is None
+    assert cache.store(key(), response, 0)
+    assert cache.lookup(key())[0] == response
+    now[0] = 5
+    assert cache.lookup(key())[0] is None
+    assert cache.lookup(key(), allow_stale=True)[0] == response
+    assert not cache.store(key(path=b"/big"), page(b"x" * 41), 0)
+    assert cache.store(key(path=b"/new"), response, 0)
+    snapshot = cache.stats()
+    assert snapshot == dict(hits=2, misses=2, evictions=1, rejections=1,
+                            current_bytes=cache_module._entry_size(key(path=b"/new"), response), entries=1)
+    # Callers receive a copy; invalidation and natural expiry are not capacity
+    # evictions, and generation rejection is not an oversized rejection.
+    snapshot["hits"] = 999
+    cache.invalidate_tenant("alpha")
+    assert not cache.store(key(), response, 0)
+    assert cache.stats() == dict(hits=2, misses=2, evictions=1, rejections=1,
+                                current_bytes=0, entries=0)
+    assert cache.store(key(), response, cache.lookup(key())[1])
+    now[0] = 12
+    assert cache.lookup(key(), allow_stale=True)[0] is None
+    cache.clear()
+    assert cache.stats() == dict(hits=2, misses=4, evictions=1, rejections=1,
+                                current_bytes=0, entries=0)
 
 
 def test_expired_entries_are_removed_before_lru_eviction():
@@ -183,7 +305,7 @@ def test_low_traffic_defaults_retain_pages_for_a_day(monkeypatch):
     configured = PageCache.from_environment()
     assert configured.ttl_seconds == 86400
     assert configured.max_entries == cache.max_entries == 2048
-    assert configured.max_bytes == 64 * 1024**2
+    assert configured.max_bytes == cache.max_bytes == 32 * 1024**2
 
 
 @pytest.mark.parametrize("suffix,value", [
@@ -342,6 +464,22 @@ def test_oversized_stream_is_forwarded_but_not_cached():
     run(middleware, scope(cache))
     assert len(calls) == 2
     assert cache.lookup(key())[0] is None
+    assert cache.stats()["rejections"] == 2
+
+
+@pytest.mark.parametrize("cacheable", [False, True])
+def test_oversized_response_headers_count_one_rejection_only_for_eligible_html(cacheable):
+    cache = PageCache(max_page_bytes=40)
+    content_type = b"text/html" if cacheable else b"application/json"
+    app, calls = responder(headers=((b"content-type", content_type), (b"x-large", b"x" * 41)),
+                           chunks=(b"one", b"two", b"three"))
+    middleware = PageCacheMiddleware(app)
+    for _ in range(2):
+        messages = run(middleware, scope(cache))
+        assert diagnostic(messages) == b"BYPASS"
+        assert b"".join(message["body"] for message in messages[1:]) == b"onetwothree"
+    assert len(calls) == 2
+    assert cache.stats()["rejections"] == (2 if cacheable else 0)
 
 
 def test_invalidation_during_render_prevents_stale_storage():
@@ -645,6 +783,77 @@ def test_near_expiry_hit_is_served_before_one_background_refresh():
         assert (await invoke(middleware, request_scope))[-1]['body'] == b'refreshed'
         assert len(calls) == 2
         assert not middleware._builds
+    asyncio.run(asyncio.wait_for(scenario(), timeout=2))
+
+
+def test_background_refresh_reuses_the_valid_shared_public_catalog(source, monkeypatch):
+    from pythoncontent.legacy_database import LegacyPostgresDatabase
+    _, factory, _ = source
+    repo = LegacyPostgresDatabase(factory)
+    loads, public_views = [], []
+    original = LegacyPostgresDatabase._load_snapshot
+
+    def counted(self):
+        loads.append(self._public_request)
+        return original(self)
+
+    monkeypatch.setattr(LegacyPostgresDatabase, "_load_snapshot", counted)
+
+    async def scenario():
+        now = [0.0]
+        cache = PageCache(ttl_seconds=10, refresh_ahead_seconds=3, clock=lambda: now[0])
+
+        async def app(request_scope, receive, send):
+            database = request_scope["state"]["database"]
+            public_views.append(database._public_request)
+            body = database.browse(query="Old").items[0]["name"].encode()
+            await send({"type": "http.response.start", "status": 200,
+                        "headers": [(b"content-type", b"text/html")]})
+            await send({"type": "http.response.body", "body": body})
+
+        middleware = PageCacheMiddleware(app)
+        request_scope = scope(cache)
+        request_scope["state"]["database"] = repo.for_public_request()
+        assert diagnostic(await invoke(middleware, request_scope)) == b"MISS"
+        now[0] = 7
+        assert diagnostic(await invoke(middleware, request_scope)) == b"HIT"
+        await asyncio.gather(*request_scope["app"].state.page_cache_tasks)
+        assert public_views == [True, True]
+        assert loads == [True]
+        assert not middleware._builds
+
+    try:
+        asyncio.run(asyncio.wait_for(scenario(), timeout=2))
+    finally:
+        repo.close_public_cache()
+
+
+def test_background_refresh_falls_back_for_repositories_without_public_views():
+    async def scenario():
+        now = [0.0]
+        cache = PageCache(ttl_seconds=10, refresh_ahead_seconds=3, clock=lambda: now[0])
+        fresh = SimpleNamespace(label=b"fresh")
+
+        class Repository:
+            label = b"original"
+
+            def for_request(self):
+                return fresh
+
+        async def app(request_scope, receive, send):
+            await send({"type": "http.response.start", "status": 200,
+                        "headers": [(b"content-type", b"text/html")]})
+            await send({"type": "http.response.body", "body": request_scope["state"]["database"].label})
+
+        middleware = PageCacheMiddleware(app)
+        request_scope = scope(cache)
+        request_scope["state"]["database"] = Repository()
+        assert (await invoke(middleware, request_scope))[-1]["body"] == b"original"
+        now[0] = 7
+        assert (await invoke(middleware, request_scope))[-1]["body"] == b"original"
+        await asyncio.gather(*request_scope["app"].state.page_cache_tasks)
+        assert (await invoke(middleware, request_scope))[-1]["body"] == b"fresh"
+
     asyncio.run(asyncio.wait_for(scenario(), timeout=2))
 
 
