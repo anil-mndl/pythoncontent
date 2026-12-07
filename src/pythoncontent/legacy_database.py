@@ -10,6 +10,7 @@ from copy import deepcopy
 from datetime import date, datetime, timedelta
 import hashlib
 from html import escape
+from functools import wraps
 import json
 import re
 from threading import RLock
@@ -41,6 +42,14 @@ def _public(row):
 def _latest(rows, identifier):
     versions = [row for row in rows if row.get('content_id') == identifier and row.get('status') in (1, True, '1')]
     return max(versions, key=lambda row: (str(row.get('created') or ''), row['id']), default={})
+
+
+def _serialized_projection(method):
+    @wraps(method)
+    def serialized(self, *args, **kwargs):
+        with self._public_cache.resources.build_lock:
+            return method(self, *args, **kwargs)
+    return serialized
 
 
 class LegacyPostgresDatabase:
@@ -100,6 +109,7 @@ class LegacyPostgresDatabase:
         self._request_projection = None
         self._public_cache.invalidate()
 
+    @_serialized_projection
     def _load_snapshot(self):
         with self.session_factory() as session:
             rows = self._read(session)
@@ -214,9 +224,10 @@ class LegacyPostgresDatabase:
         # Editorial fields without a Laravel equivalent have no native dependency.
         return None
 
-    def _project(self, rows):
-        conversion = convert_legacy(rows)
-        candidates = sorted((row for row in rows['content'] if _public(row) and row.get('type') in {'biography', 'static', 'article', 'product'}), key=lambda row: row['id'])
+    @_serialized_projection
+    def _project(self, rows, *, canonical=None, selected_ids=None):
+        conversion = convert_legacy(rows, canonical=canonical, selected_ids=selected_ids)
+        candidates = sorted((row for row in rows['content'] if _public(row) and row.get('type') in {'biography', 'static', 'article', 'product'} and (selected_ids is None or row['id'] in selected_ids)), key=lambda row: row['id'])
         keys = {row['id']: row.get('uniqueKey', '') for row in rows['attributekey'] if row.get('public') in (0, False, '0') and not row.get('deleted_at')}
         metadata = {}
         for attribute in sorted(rows['attribute'], key=lambda row: row['id']):
@@ -257,21 +268,53 @@ class LegacyPostgresDatabase:
     def list_content(self, kind=None):
         if kind is not None:
             _validate_kind(kind)
-        return self._snapshot().list_content(kind)
+        if self._public_request:
+            return self._snapshot().list_content(kind)
+        from pythoncontent.relational_reads import RelationalReader
+        with self.session_factory() as session:
+            reader = RelationalReader(self, session)
+            return [document for documents, _ in reader.batches(kind, related=True) for _, document in documents]
 
     def link_discovery(self):
-        return self._snapshot().link_discovery()
+        if self._public_request:
+            return self._snapshot().link_discovery()
+        from pythoncontent.relational_reads import RelationalDiscovery
+        return RelationalDiscovery(self)
 
     def editorial_queue(self):
-        return self._snapshot().editorial_queue()
+        if self._public_request:
+            return self._snapshot().editorial_queue()
+        from pythoncontent.relational_reads import RelationalReader
+        from pythoncontent.editorial_queue import EditorialQueue
+        with self.session_factory() as session:
+            reader = RelationalReader(self, session)
+            if 'hits' not in self._tables['content'].c:
+                return EditorialQueue([], popularity_available=False)
+            records = []
+            for documents, rows in reader.batches():
+                _, editorial = reader.metadata(documents, rows)
+                records.extend(editorial)
+            return EditorialQueue(records, popularity_available=True)
 
     def get_content(self, kind, slug):
         _validate_kind(kind)
-        return self._snapshot().get_content(kind, slug)
+        if self._public_request:
+            return self._snapshot().get_content(kind, slug)
+        from pythoncontent.relational_reads import RelationalReader
+        with self.session_factory() as session:
+            return RelationalReader(self, session).get(kind, slug)[1]
 
     def get_alias(self, path):
         _validate_alias_path(path)
-        return self._snapshot().get_alias(path)
+        if self._public_request:
+            return self._snapshot().get_alias(path)
+        from pythoncontent.relational_reads import RelationalReader
+        with self.session_factory() as session:
+            reader = RelationalReader(self, session)
+            for alias in reader.aliases((identifier, None) for identifier in reader.slugs):
+                if alias['path'] == path:
+                    return {'kind':alias['kind'], 'slug':alias['slug']}
+        return None
 
     def _catalog(self):
         return self._snapshot()
@@ -286,7 +329,11 @@ class LegacyPostgresDatabase:
         return self._snapshot().get_fact_alias(key, value)
 
     def browse(self, **options):
-        return self._catalog().browse(**options)
+        if self._public_request:
+            return self._catalog().browse(**options)
+        from pythoncontent.relational_reads import RelationalReader
+        with self.session_factory() as session:
+            return RelationalReader(self, session).browse(**options)
 
     def browse_recent(self, *, page_size=20):
         return self._snapshot().browse_recent(page_size=page_size)
@@ -295,7 +342,11 @@ class LegacyPostgresDatabase:
         return self._snapshot().home_sections(**options)
 
     def list_content_summaries(self, kind=None, query='', page=1, page_size=20):
-        return self._catalog().list_content_summaries(kind, query, page, page_size)
+        if self._public_request:
+            return self._catalog().list_content_summaries(kind, query, page, page_size)
+        from pythoncontent.relational_reads import RelationalReader
+        with self.session_factory() as session:
+            return RelationalReader(self, session).summaries(kind, query, page, page_size)
 
     def get_by_slug(self, slug):
         return self.get_content('biography', slug)
@@ -400,7 +451,8 @@ class LegacyPostgresDatabase:
                 child = self._insert(session, 'content', type='video' if field == 'videos' else 'timeline', title=item['title'], seoUrl=item.get('youtube_id', f'event-{identifier}-{index}'), timelineDate=date(item['year'], 1, 1) if field == 'timeline' else None, content_parent_id=identifier, published=1, created=now)
                 child_version = self._insert(session, 'version', content_id=child, summary=item['description'], detail='<p>' + escape(item['description']) + '</p>', status=1, created=now)
                 self._update(session, 'content', child, version_id=child_version)
-        native_rows = self._read(session)
+        from pythoncontent.relational_reads import RelationalReader
+        native_rows = RelationalReader(self, session).rows([identifier])
         for field in CONTENT_MODELS[payload['kind']].model_fields:
             if field in {'kind', 'slug', 'schema_version'}:
                 continue
@@ -415,8 +467,8 @@ class LegacyPostgresDatabase:
             with session.begin():
                 self._reflect(session)
                 self._serialize_writers(session)
-                existing, _ = self._project(self._read(session))
-                identities = {(document['kind'], document['slug']) for _, document in existing}
+                from pythoncontent.relational_reads import RelationalReader
+                identities = set(RelationalReader(self, session).identities)
                 count = 0
                 for payload in payloads:
                     identity = (payload['kind'], payload['slug'])
@@ -441,16 +493,14 @@ class LegacyPostgresDatabase:
     def _locked_current(self, session, kind, slug):
         self._reflect(session)
         self._serialize_writers(session)
-        projected, _ = self._project(self._read(session))
-        match = next(((identifier, document) for identifier, document in projected if (document['kind'], document['slug']) == (kind, slug)), None)
-        if match is None:
+        from pythoncontent.relational_reads import RelationalReader
+        identifier = RelationalReader(self, session).identities.get((kind, slug))
+        if identifier is None:
             raise ContentNotFound(slug)
-        identifier, _ = match
         session.execute(select(self._tables['content'].c.id).where(self._tables['content'].c.id == identifier).with_for_update()).scalar_one()
-        # Re-read after the row lock so external Laravel writers cannot make the
-        # optimistic precondition check use the value observed before waiting.
-        projected, _ = self._project(self._read(session))
-        return next(((id_, doc) for id_, doc in projected if id_ == identifier and (doc['kind'], doc['slug']) == (kind, slug)), (None, None))
+        # Re-read after locking so external writers cannot stale the ETag check.
+        current_id, document = RelationalReader(self, session).get(kind, slug)
+        return (current_id, document) if current_id == identifier else (None, None)
 
     def replace_content(self, kind, slug, data, expected_etag):
         _validate_kind(kind)
@@ -486,7 +536,7 @@ class LegacyPostgresDatabase:
         with self.session_factory() as session, session.begin():
             self._reflect(session)
             self._serialize_writers(session)
-            projected, _ = self._project(self._read(session))
-            identifier = next((id_ for id_, doc in projected if (doc['kind'], doc['slug']) == (payload['kind'], payload['slug'])), None)
+            from pythoncontent.relational_reads import RelationalReader
+            identifier = RelationalReader(self, session).identities.get((payload['kind'], payload['slug']))
             self._write(session, payload, identifier)
         self._invalidate_public_reads()

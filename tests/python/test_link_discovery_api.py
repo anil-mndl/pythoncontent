@@ -84,7 +84,7 @@ def test_agent_instructions_and_openapi_describe_link_discovery(client):
     assert 'post' in schema['paths'][CANDIDATES] and 'post' in schema['paths'][VALIDATE]
 
 
-def test_read_only_post_uses_public_view_only_after_authentication(client, monkeypatch):
+def test_read_only_posts_never_use_public_cache_views(client, monkeypatch):
     c, app = client
     calls = []
     def public_view(self):
@@ -94,9 +94,9 @@ def test_read_only_post_uses_public_view_only_after_authentication(client, monke
     assert c.post(CANDIDATES, json={'queries': ['Warren']}).status_code == 401
     assert not calls
     assert c.post(CANDIDATES, json={'queries': ['Warren']}, headers=OWNER).status_code == 200
-    assert len(calls) == 1
+    assert not calls
     assert c.post(VALIDATE, json={'targets': [{'kind': 'biography', 'slug': 'warren-buffett'}]}, headers=OWNER).status_code == 200
-    assert len(calls) == 1
+    assert not calls
 
 
 def test_canonical_origin_prefers_public_domain_over_local_first_entry(client, monkeypatch):

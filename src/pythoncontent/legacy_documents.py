@@ -218,7 +218,36 @@ def _youtube(value):
         return None
 
 
-def convert_legacy(tables: dict[str, list[dict]]) -> ConversionResult:
+def canonical_slugs(candidates):
+    """Assign stable identities from lightweight public content rows in ID order."""
+    used = defaultdict(set)
+    # Reserve original valid slugs first: an invalid slug must never steal one.
+    reserved = defaultdict(set)
+    for row in candidates:
+        kind = 'article' if row['type'] == 'static' else row['type']
+        old = _clean(row.get('seoUrl'))
+        if re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', old) and len(old) <= 200:
+            reserved[kind].add(old)
+    identities = {}
+    for row in candidates:
+        identifier = row['id']
+        kind = 'article' if row['type'] == 'static' else row['type']
+        title = _text(row.get('title')) or f'Untitled {kind} {identifier}'
+        old = _clean(row.get('seoUrl'))
+        slug = _slug(old or title, f'{kind}-{identifier}')
+        original_valid = bool(re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', old) and len(old) <= 200)
+        if original_valid:
+            slug = old
+        if slug in used[kind] or (not original_valid and slug in reserved[kind]):
+            slug = f'{slug[:180].rstrip("-")}-{identifier}'
+            while slug in used[kind] or slug in reserved[kind]:
+                slug += '-duplicate'
+        used[kind].add(slug)
+        identities[identifier] = slug
+    return identities
+
+
+def convert_legacy(tables: dict[str, list[dict]], *, canonical=None, selected_ids=None) -> ConversionResult:
     """Convert decoded legacy table rows without mutating input or exposing private rows.
 
     Ordering is deterministic by source ID. Every public page is validated before
@@ -261,7 +290,8 @@ def convert_legacy(tables: dict[str, list[dict]]) -> ConversionResult:
         elif row.get('published') not in (1, True, '1'):
             skip('content', row, 'unpublished')
         elif row.get('type') in {'biography', 'static', 'article', 'product'}:
-            candidates.append(row)
+            if selected_ids is None or row['id'] in selected_ids:
+                candidates.append(row)
         elif row.get('type') in {'video', 'timeline'}:
             children.append(row)
         else:
@@ -335,28 +365,13 @@ def convert_legacy(tables: dict[str, list[dict]]) -> ConversionResult:
             skip('content_tag', link, 'tag_not_public')
 
     documents, document_by_id, aliases = [], {}, []
-    used = defaultdict(set)
-    # Reserve original valid slugs first: an invalid slug must never steal one.
-    reserved = defaultdict(set)
-    for row in candidates:
-        kind = 'article' if row['type'] == 'static' else row['type']
-        old = _clean(row.get('seoUrl'))
-        if re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', old) and len(old) <= 200:
-            reserved[kind].add(old)
+    identities = canonical_slugs(candidates) if canonical is None else canonical
     for row in candidates:
         identifier = row['id']
         kind = 'article' if row['type'] == 'static' else row['type']
         title = _text(row.get('title')) or f'Untitled {kind} {identifier}'
         old = _clean(row.get('seoUrl'))
-        slug = _slug(old or title, f'{kind}-{identifier}')
-        original_valid = bool(re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', old) and len(old) <= 200)
-        if original_valid:
-            slug = old
-        if slug in used[kind] or (not original_valid and slug in reserved[kind]):
-            slug = f'{slug[:180].rstrip("-")}-{identifier}'
-            while slug in used[kind] or slug in reserved[kind]:
-                slug += '-duplicate'
-        used[kind].add(slug)
+        slug = identities[identifier]
         if old:
             # Preserve actual legacy paths, including uppercase and malformed slugs.
             for path in (f'/biography/{old}', f'/{old}') if kind == 'biography' else (f'/{old}', f'/{row["type"]}/{old}'):

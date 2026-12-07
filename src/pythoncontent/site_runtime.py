@@ -9,6 +9,7 @@ from types import MappingProxyType
 from sqlalchemy import Engine
 from sqlalchemy.engine import URL
 
+from pythoncontent.cache_resources import CacheResources, CacheSettings
 from pythoncontent.agent_keys import AgentKeyStore, InMemoryAgentKeyStore, PostgresAgentKeyStore
 from pythoncontent.database import ContentRepository, MockDatabase
 from pythoncontent.legacy_schema import validate_table_prefix
@@ -81,14 +82,16 @@ def _host_identity(host: str) -> str:
 @dataclass(frozen=True)
 class SiteRuntimeRegistry:
     _sites: Mapping[str, SiteRuntime] = field(repr=False)
+    cache_resources: CacheResources | None = field(default=None, repr=False)
 
     def __post_init__(self):
         object.__setattr__(self, '_sites', MappingProxyType(dict(self._sites)))
 
     @classmethod
-    def from_environment(cls, tenants: TenantRegistry, environ: Mapping[str, str] | None = None):
+    def from_environment(cls, tenants: TenantRegistry, environ: Mapping[str, str] | None = None, *, cache_resources=None):
         """Validate every target before creating pools; never connect or change schema."""
         env = dict(os.environ if environ is None else environ)
+        resources = cache_resources or CacheResources(CacheSettings.from_environment(env))
         backend = env.get('DATABASE_BACKEND', '').strip().lower()
         if backend not in {'', 'mock', 'postgres'}:
             raise ValueError('Database backend must be mock or postgres')
@@ -103,7 +106,7 @@ class SiteRuntimeRegistry:
                 database=MockDatabase(documents={**sample_documents(), **sample_type_documents()}
                                       if tenant.id == 'default' else {}, tenant_id=tenant.id),
                 agent_keys=InMemoryAgentKeyStore(),
-            ) for tenant in tenants.tenants})
+            ) for tenant in tenants.tenants}, resources)
 
         environments, identities, logins = {}, set(), set()
         for tenant in tenants.tenants:
@@ -125,7 +128,7 @@ class SiteRuntimeRegistry:
         sites, engines = {}, []
         try:
             for tenant in tenants.tenants:
-                runtime = create_runtime(environments[tenant.id])
+                runtime = create_runtime(environments[tenant.id], cache_resources=resources)
                 if runtime.engine is None:
                     raise ValueError('A configured PostgreSQL site requires a PostgreSQL runtime')
                 engines.append(runtime.engine)
@@ -139,7 +142,7 @@ class SiteRuntimeRegistry:
                 except Exception:
                     pass
             raise ValueError('Could not initialize site database runtimes') from None
-        return cls(sites)
+        return cls(sites, resources)
 
     def get(self, site_id: str) -> SiteRuntime:
         return self._sites[site_id]

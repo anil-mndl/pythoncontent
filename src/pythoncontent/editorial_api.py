@@ -24,11 +24,11 @@ def refresh_candidates(request: Request, reader: Reader,
     if slug is not None and kind is None:
         raise HTTPException(422, 'A slug filter requires a kind')
     options = RefreshCandidateRequest(stale_days=stale_days, limit=limit, kind=kind, slug=slug)
-    # Explicit freshness overrides whichever view GET middleware selected.
+    # All API reads are fresh; retain the legacy fresh parameter for clients.
     # View selection and queue construction happen only after read authorization.
     try:
         repository = request.state.database
-        view = getattr(repository, 'for_request' if fresh else 'for_public_request', None)
+        view = getattr(repository, 'for_request', None)
         if view is not None:
             repository = view()
         factory = getattr(repository, 'editorial_queue', None)

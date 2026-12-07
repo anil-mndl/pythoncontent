@@ -170,23 +170,17 @@ class TenantMiddleware:
         if registry is not None:
             runtime = registry.get(tenant.id)
             path = scope.get('path', '').rstrip('/')
-            listing = path in {'/api/content', '/api/biographies'}
             policy_headers = scope.get('headers', ())
-            if not path.startswith('/api/'):
+            if not (path == '/api' or path.startswith('/api/')):
                 # Public reading pages never personalize catalog data by cookie.
                 # A browser reload or an old Laravel session may bypass rendered
                 # HTML, but must not rebuild the entire relational catalog.
                 # Keep explicit API credentials on the fresh-read path.
                 policy_headers = [(key, value) for key, value in policy_headers
                                   if key.lower() not in {b'cookie', b'cache-control', b'pragma'}]
-            if listing:
-                # Authentication still runs on every API call; these listings
-                # contain only the same published public catalog. Keep agent
-                # searches fast without caching their authenticated responses.
-                policy_headers = [(key, value) for key, value in policy_headers
-                                  if key.lower() not in {b'authorization', b'x-api-key'}]
-            public_read = scope.get('method') == 'GET' and path != '/health' and (
-                not path.startswith('/api/') or listing) and not request_bypasses_cache(policy_headers, state['site_integrations'])
+            # API operations query current relational rows. They never build or
+            # populate the shared website catalog, including search/list GETs.
+            public_read = scope.get('method') == 'GET' and path != '/health' and not (path == '/api' or path.startswith('/api/')) and not request_bypasses_cache(policy_headers, state['site_integrations'])
             view_name = 'for_public_request' if public_read else 'for_request'
             request_view = getattr(runtime.database, view_name, None)
             if request_view is None:
@@ -196,7 +190,16 @@ class TenantMiddleware:
             state["theme"] = runtime.theme
         else:
             # Compatibility for the legacy in-memory application/test fixture.
-            state["database"] = scope["app"].state.database.for_tenant(tenant.id)
+            repository = scope["app"].state.database.for_tenant(tenant.id)
+            path = scope.get('path', '').rstrip('/')
+            policy_headers = [(key, value) for key, value in scope.get('headers', ())
+                              if key.lower() not in {b'cookie', b'cache-control', b'pragma'}]
+            if (scope.get('method') == 'GET' and not (path == '/api' or path.startswith('/api/')) and path != '/health'
+                    and not request_bypasses_cache(policy_headers, state['site_integrations'])):
+                public_view = getattr(repository, 'for_public_request', None)
+                if public_view is not None:
+                    repository = public_view()
+            state["database"] = repository
             state["agent_keys"] = getattr(scope["app"].state, "agent_keys", None)
             state["theme"] = tenant.theme
         await self.app(scope, receive, send)

@@ -56,7 +56,7 @@ def get_database_url(environ: Mapping[str, str] | None = None) -> URL:
     return url.update_query_dict({'sslmode': sslmode})
 
 
-def create_runtime(environ: Mapping[str, str] | None = None) -> DatabaseRuntime:
+def create_runtime(environ: Mapping[str, str] | None = None, *, cache_resources=None) -> DatabaseRuntime:
     """Construct a repository; connecting and applying schema are explicit operations."""
     env = os.environ if environ is None else environ
     backend = env.get('DATABASE_BACKEND', '').strip().lower()
@@ -69,7 +69,7 @@ def create_runtime(environ: Mapping[str, str] | None = None) -> DatabaseRuntime:
     from pythoncontent.legacy_database import LegacyPostgresDatabase
     from pythoncontent.read_cache import PublicReadCache
 
-    read_cache = PublicReadCache.from_environment(env)
+    read_cache = PublicReadCache.from_environment(env, resources=cache_resources)
     engine = create_engine(get_database_url(env), pool_pre_ping=True, pool_size=5, max_overflow=5,
                            connect_args={'connect_timeout': 10, 'application_name': 'pythoncontent'})
     return DatabaseRuntime(LegacyPostgresDatabase(sessionmaker(bind=engine), table_prefix=table_prefix, read_cache=read_cache), engine)

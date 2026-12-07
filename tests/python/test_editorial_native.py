@@ -180,7 +180,7 @@ def test_public_editorial_queries_share_one_snapshot_without_copying_corpus(nati
             assert candidates(repo.for_public_request(), **options)['count'] == 1
         assert len(reads) == 1
         assert candidates(repo.for_request())['count'] == 1
-        assert len(reads) == 2
+        assert len(reads) == 1
     finally:
         repo.close_public_cache()
 
@@ -256,7 +256,7 @@ def test_http_fresh_native_queue_rechecks_external_visibility(native_source):
             with http_engine.begin() as connection:
                 connection.execute(update(content).values(locked=1))
             cached = client.get(path, headers=headers)
-            assert cached.status_code == 200 and cached.json()['count'] == 1
+            assert cached.status_code == 200 and cached.json()['count'] == 0
             fresh = client.get(path, params={'fresh': 'true'}, headers=headers)
             assert fresh.status_code == 200, fresh.text
             assert fresh.headers['Cache-Control'] == 'no-store'

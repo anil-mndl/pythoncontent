@@ -221,7 +221,7 @@ class LinkDiscovery:
             fields = {key: tuple(dict.fromkeys(plain_text(value).casefold() for value in values if value)) for key, values in fields.items()}
             self.records[identity] = (document, extra, title, fields, keywords)
 
-    def candidates(self, queries, *, types=('biography', 'article'), source=None, limit=10, origin=''):
+    def _ranked_candidates(self, queries, *, types=('biography', 'article'), source=None, limit=10, origin=''):
         request = CandidateRequest(queries=queries, types=list(types), source=source, limit=limit)
         source = (request.source.kind, request.source.slug) if request.source else None
         prepared = [(query, plain_text(query).casefold(),
@@ -264,6 +264,11 @@ class LinkDiscovery:
             best.append((rank, result))
             best.sort(key=lambda pair: pair[0])
             del best[request.limit:]
+        return best
+
+    def candidates(self, queries, *, types=('biography', 'article'), source=None, limit=10, origin=''):
+        request = CandidateRequest(queries=queries, types=list(types), source=source, limit=limit)
+        best = self._ranked_candidates(**request.model_dump(), origin=origin)
         results = [result for _, result in best]
         represented = {query for result in results for query in result['matched_queries']}
         return {'count': len(results), 'results': results,

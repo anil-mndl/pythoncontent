@@ -85,7 +85,7 @@ def test_query_options_are_applied_to_queue(client, projected_queue):
     assert response.status_code == 200 and response.json()['count'] == 1
 
 
-def test_cached_and_fresh_views_are_selected_only_after_authentication(client, monkeypatch):
+def test_all_editorial_views_are_fresh_and_selected_only_after_authentication(client, monkeypatch):
     c, _ = client
     calls = []
     public_repository = MockDatabase(tenant_id='public')
@@ -107,8 +107,8 @@ def test_cached_and_fresh_views_are_selected_only_after_authentication(client, m
         assert calls == []
     response = c.get(CANDIDATES, headers=OWNER)
     assert response.status_code == 200, response.text
-    assert calls == ['public', 'queue']
-    assert response.json()['results'][0]['slug'] == 'public'
+    assert calls == ['fresh', 'queue']
+    assert response.json()['results'][0]['slug'] == 'fresh'
     calls.clear()
     response = c.get(CANDIDATES, params={'fresh': 'true'}, headers=OWNER)
     assert response.status_code == 200, response.text
@@ -116,7 +116,7 @@ def test_cached_and_fresh_views_are_selected_only_after_authentication(client, m
     assert response.json()['results'][0]['slug'] == 'fresh'
     calls.clear()
     assert c.get(CANDIDATES, params={'fresh': 'false'}, headers=OWNER).status_code == 200
-    assert calls == ['public', 'queue']
+    assert calls == ['fresh', 'queue']
 
 
 def test_unsupported_repository_returns_empty_queue_without_loading_documents(client, monkeypatch):

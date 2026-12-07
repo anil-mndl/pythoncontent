@@ -129,14 +129,14 @@ def test_batch_import_atomic_duplicate_and_catalog_compatibility(source):
         repository(factory, table_prefix='content;DROP ')
 
 
-def test_projection_reuse_lasts_one_request_and_writes_clear_it(source):
+def test_fresh_requests_query_each_time_and_return_owned_results(source):
     engine, factory, tables = source
     db = repository(factory)
     request = db.for_request()
     assert request.get_by_slug('old-person')['name'] == 'Old Person'
     with engine.begin() as connection:
         connection.execute(update(tables['content']).where(tables['content'].c.id == 1).values(title='External request edit'))
-    assert request.get_by_slug('old-person')['name'] == 'Old Person'
+    assert request.get_by_slug('old-person')['name'] == 'External request edit'
     assert db.for_request().get_by_slug('old-person')['name'] == 'External request edit'
     payload = deepcopy(BIOGRAPHIES[0])
     request.create_content(payload)

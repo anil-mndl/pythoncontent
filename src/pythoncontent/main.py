@@ -29,6 +29,7 @@ from pythoncontent.legacy_frontend import router as legacy_frontend_router
 from pythoncontent.public_pages import router as public_router
 from pythoncontent.tenancy import TenantMiddleware, TenantRegistry
 from pythoncontent.page_cache import PageCache, PageCacheMiddleware
+from pythoncontent.cache_resources import CacheResources, CacheSettings
 from pythoncontent.s3_images import S3Images, S3Settings
 from pythoncontent.media_routes import router as media_router, upload_router
 from pythoncontent.content_pages import render_detail, router as content_pages_router
@@ -169,6 +170,16 @@ def legacy_content_path(request: Request, legacy_path: str):
 def create_app(*, tenants=None, site_runtimes=None, environ=None):
     """Build an application with immutable site services, never switch globals."""
     env = dict(os.environ if environ is None else environ)
+    # Validate the complete allocation before creating any database pools.
+    settings = CacheSettings.from_environment(env)
+    resources = getattr(site_runtimes, 'cache_resources', None)
+    if resources is not None:
+        explicit = any(key in env for key in ('CACHE_MEMORY_MAX_BYTES', 'PAGE_CACHE_MAX_BYTES', 'CONTENT_CACHE_MAX_BYTES', 'CONTENT_CACHE_DISK_MAX_BYTES'))
+        if explicit and settings != resources.settings:
+            raise ValueError('Cache settings must match supplied site runtime cache settings')
+    else:
+        resources = CacheResources(settings)
+
     if tenants is None:
         value = env.get('TENANTS', '').strip()
         tenants = TenantRegistry.from_json(value) if value else TenantRegistry.from_json(
@@ -183,9 +194,9 @@ def create_app(*, tenants=None, site_runtimes=None, environ=None):
         # always resolve their own startup-owned database/key-store binding.
         if env.get('DATABASE_BACKEND') == 'mock' and all(
                 tenant.database_env_prefix is None for tenant in tenants.tenants):
-            legacy_runtime = create_runtime(env)
+            legacy_runtime = create_runtime(env, cache_resources=resources)
         else:
-            site_runtimes = SiteRuntimeRegistry.from_environment(tenants, env)
+            site_runtimes = SiteRuntimeRegistry.from_environment(tenants, env, cache_resources=resources)
 
     @asynccontextmanager
     async def lifespan(application):
@@ -229,7 +240,8 @@ def create_app(*, tenants=None, site_runtimes=None, environ=None):
         application.state.database = legacy_runtime.repository
         application.state.agent_keys = build_agent_key_store(legacy_runtime.repository)
     application.state.asset_version = get_theme('editorial').version
-    application.state.page_cache = PageCache.from_environment()
+    application.state.cache_resources = resources
+    application.state.page_cache = PageCache.from_environment({**env, 'PAGE_CACHE_MAX_BYTES':str(resources.settings.page_max_bytes)})
     application.state.image_storage = S3Images(S3Settings.from_environment())
     application.add_middleware(PageCacheMiddleware)
     application.add_middleware(TenantMiddleware)

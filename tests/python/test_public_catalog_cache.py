@@ -28,7 +28,7 @@ def test_distinct_public_queries_share_one_database_read(source, monkeypatch):
         assert len(calls) == 1
         # Editing API reads remain fresh, independent of the public data cache.
         assert repo.for_request().get_by_slug('old-person')['name'] == 'Old Person'
-        assert len(calls) == 2
+        assert len(calls) == 1
     finally:
         repo.close_public_cache()
 
@@ -123,7 +123,7 @@ def test_invalidating_in_flight_refresh_rejects_its_old_result():
         cache.close()
 
 
-def test_middleware_uses_shared_reads_for_pages_and_search_but_fresh_edit_reads():
+def test_middleware_uses_shared_reads_only_for_pages_and_fresh_reads_for_all_apis():
     from types import SimpleNamespace
     from fastapi import FastAPI, Request
     from fastapi.testclient import TestClient
@@ -144,9 +144,9 @@ def test_middleware_uses_shared_reads_for_pages_and_search_but_fresh_edit_reads(
         application.add_api_route(path, inspect, methods=['GET','POST'])
     with TestClient(application) as client:
         assert client.get('/probe').json() == {'public':True}
-        assert client.get('/api/content').json() == {'public':True}
-        assert client.get('/api/biographies').json() == {'public':True}
-        assert client.get('/api/content', headers={'Authorization':'Bearer agent'}).json() == {'public':True}
+        assert client.get('/api/content').json() == {'public':False}
+        assert client.get('/api/biographies').json() == {'public':False}
+        assert client.get('/api/content', headers={'Authorization':'Bearer agent'}).json() == {'public':False}
         assert client.get('/api/content/biography/person').json() == {'public':False}
         assert client.get('/health').json() == {'public':False}
         assert client.post('/probe').json() == {'public':False}
@@ -207,7 +207,7 @@ def test_html_bypass_reuses_public_catalog_without_reloading_all_content(source,
             # Editing detail reads must still consult the database every time.
             for _ in range(2):
                 assert (await client.get('/api/content/biography/old-person',headers=headers)).status_code == 200
-            assert len(reads) == 3
+            assert len(reads) == 1
     try:
         asyncio.run(check())
     finally:

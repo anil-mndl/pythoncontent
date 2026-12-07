@@ -54,9 +54,6 @@ def discovery(repository):
 @router.post('/link-candidates', response_model=CandidateResponse)
 def link_candidates(request: Request, body: CandidateRequest, reader: Reader):
     repository = request.state.database
-    public_view = getattr(repository, 'for_public_request', None)
-    if public_view is not None:
-        repository = public_view()
     return discovery(repository).candidates(**body.model_dump(), origin=canonical_origin(request))
 
 

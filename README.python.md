@@ -327,104 +327,125 @@ application/session cookies still bypass caching.
 The names follow Google's [GA4 cookie reference](https://support.google.com/analytics/answer/11397207?hl=en)
 and [publisher cookie reference](https://support.google.com/admanager/answer/15304323?hl=en).
 
-## In-memory page cache
+## Bounded website caches and fresh API queries
 
-Public PostgreSQL pages and search/list APIs also share a prepared, per-site catalog
-in memory. Startup warms it before readiness, so a new search query does not read
-and rebuild every biography. The catalog prepares search text, sorting, cards,
-category counts, aliases and identity lookups once; handlers copy only the records
-they return. No database index or schema change is required.
+Each deployment normally serves one site with one worker. Biog and ODSSF therefore
+have independent budgets. The default **128 MiB retained-memory allocation** is
+split into **32 MiB HTML** and **96 MiB content**. Accounting includes the owned
+Python containers and cached payloads, not just response-body bytes. This limit
+covers retained caches; active requests, database-driver buffers, temporary
+catalog construction, deserialization, and Python allocator overhead still need
+memory headroom. It is not a hard process-RAM limit.
 
 ```dotenv
+CACHE_MEMORY_MAX_BYTES=134217728
+PAGE_CACHE_MAX_BYTES=33554432
+# Optional: defaults to CACHE_MEMORY_MAX_BYTES minus PAGE_CACHE_MAX_BYTES.
+CONTENT_CACHE_MAX_BYTES=100663296
+CONTENT_CACHE_DISK_MAX_BYTES=268435456
 CONTENT_CACHE_TTL_SECONDS=300
 CONTENT_CACHE_STALE_SECONDS=86400
 CONTENT_CACHE_WARMUP=true
 ```
 
-After five minutes, a public read can serve the existing catalog while one worker
-refreshes it. The one-day stale limit keeps low-traffic sites fast after idle periods
-and limits fallback when a database is unavailable. Failed refreshes back off for
-30 seconds. Each database owns its cache and refresh worker; one site's warmup
-failure cannot prevent another site from starting. Shutdown drains database work
-before disposing its pool. Set the content TTL to zero to disable shared data, or
-warmup to false to load it lazily on the first public request.
+All byte settings must be positive integers. HTML plus content allocations must
+fit the total. An existing explicit 64 MiB HTML setting leaves 64 MiB for content
+when `CONTENT_CACHE_MAX_BYTES` is omitted. If it is explicitly set to 96 MiB,
+reduce HTML to 32 MiB or deliberately increase the total before restarting.
+Configuration errors identify setting names without echoing values. The code
+retains tenant isolation and shares one content allocation if an application is
+configured with multiple sites; it never multiplies the per-deployment budget.
 
-Committed API writes invalidate the shared data snapshot immediately, alongside
-the targeted HTML invalidation below. Editing API detail reads and transactional
-ETag checks continue reading current database rows. Search/list APIs still perform
-authentication on every call; only their published catalog data is shared, not
-their authenticated JSON responses. Public reading pages reuse the published
-catalog even when cookies or browser reload headers bypass rendered HTML; those
-pages do not personalize catalog data. Credential-bearing page requests and
-editing detail reads still use fresh data, as do cache-bypassed API list requests.
-Native Laravel/SQL changes appear after data refresh; already rendered HTML
-keeps its independent lifetime described below.
+Public website pages share a prepared catalog. Startup warms it before readiness;
+set warmup to false to load it lazily. A public read after five minutes can serve
+the existing catalog while one background worker refreshes it. Failed refreshes
+back off for 30 seconds without extending the original one-day stale window.
+Full projection work is serialized per application to limit concurrent build
+pressure. Shutdown drains background work before disposing database pools.
 
-Public HTML pages are rendered once and stored as complete response bytes and
-headers in process memory. Matching requests return that response without running
-the page handler or querying its content. Cache keys include tenant, scheme, exact
-domain/port, theme/version, path, and the complete query string, so aliases and search/pagination
-URLs have their own entries. Host validation always runs before cache lookup.
+A catalog that does not fit its memory allocation is kept in a private temporary
+disk snapshot, bounded by the shared disk allocation. Disk hits avoid another
+full database read, but deserialize the catalog and can be slower than memory
+hits. Concurrent readers can share the decoded result while they use it; the
+cache does not strongly retain that decoded graph afterward. Spill files are
+removed on invalidation, replacement, and shutdown. Temporary replacement files
+and decoded working sets can temporarily exceed the retained allocations.
+If neither memory nor disk can admit a snapshot, the current request can still
+use it uncached. Rejections are counted; subsequent cold requests can
+require another serialized database read. No cache-hit guarantee is made for
+datasets that exceed both allocations. Corrupt spill files are discarded and
+rebuilt. Set the content TTL to zero to disable shared catalog caching.
 
-The default cache lasts 24 hours and retains up to 2,048 entries within a 64 MiB
-budget for URL/body/header/dependency bytes; each response may be up to 2 MiB.
-Least recently used entries are evicted when limits are reached, with expired
-entries evicted first. Successful content API creates, edits, and deletes remove
-the content's cached detail/media variants, pages displaying its related card,
-and affected listings. Search, category, tag and fact collections match both old
-and new membership; category/tag count pages refresh when their counts change.
-Unrelated cached pages and other tenants remain available. Generation checks
-prevent pre-edit in-flight renders from restoring invalidated content. Failed
-writes leave valid cache entries intact.
+**Content API calls query the current database and return results without
+building or populating website caches.** Individual content reads project the
+requested record and its related-card dependencies. Lists and link searches
+process relational records in bounded batches where legacy field conversion is
+needed. Authentication, publication checks, response shapes, and ETags are
+preserved. The editorial endpoint always reads fresh data; its legacy `fresh`
+parameter is still accepted for compatibility. Writes return their database
+result and invalidate affected website entries; they do not rebuild a cache.
+Optimistic edit checks re-read the target after acquiring its database row lock.
 
-During the final hour of the default 24-hour lifetime, a cache hit serves the
-complete cached response first, then starts a background rebuild. Only one
-background rebuild runs at a time, and requests for the same page share it.
-Visitors can continue receiving the previous page for up to five minutes after
-its original expiry while a refresh completes or retries. A successful refresh
-atomically replaces the entry and starts a fresh lifetime. Errors leave the old
-entry intact without extending its grace period; after grace, the next request
-must rebuild normally. Background tasks are cancelled before database shutdown.
-Changes made directly through Laravel or SQL appear after a refresh, expiry plus
-grace, or restart; API edits invalidate affected pages immediately.
+Public website pages reuse their shared catalog even when browser cookies or
+reload headers bypass rendered HTML. Native Laravel/SQL changes become visible
+in the catalog after refresh; rendered HTML has its own lifetime below.
 
-Responses indicate `X-Page-Cache: MISS` when built and `HIT` when served from memory.
-Only successful anonymous public HTML GET responses are cached. API/health/docs,
-static assets, errors, redirects, non-GET requests, credentials/application cookies, explicit
-cache-bypass requests, and responses with Set-Cookie, Vary, or private/no-store/
-no-cache directives are excluded. Cloudflare's `__cf_bm` and `cf_clearance`
-cookies alone do not bypass caching: the application does not use them for
-personalization. Enabled analytics also allow `_ga` and `_ga_<container-id>`;
-enabled ads allow `__gads`, `__gpi`, `__eoi` and `__gpi_opt_out`. Other or malformed
-cookies still bypass caching.
-A public page bypass reports `BYPASS`.
+### Rendered HTML
 
-Configure these values in `.env.pythoncontent` and restart:
+Complete successful public HTML responses are kept for **24 hours**, up to
+**2,048 entries** within the 32 MiB allocation. Each response payload may be up to
+2 MiB. Least recently used entries are evicted when memory or entry limits are
+reached, with expired entries removed first. Reads promote hot entries; oversized
+responses are served without being stored or evicting useful cached pages.
+
+Keys include tenant, scheme, exact domain/port, theme/version, path, and complete
+query string. Host validation runs before lookup. Successful content writes
+invalidate the affected detail/media pages, related cards, and matching listings;
+unrelated pages remain available. Generation checks prevent older in-flight
+renders from restoring invalidated content. Failed writes preserve valid pages.
+
+During the final hour of a default lifetime, a hit serves the response first,
+then starts a background HTML refresh using the shared public catalog. Only one
+background HTML refresh runs at a time. The previous page can be served for up
+to five minutes after its original expiry. Success replaces the entry; errors do
+not extend its grace period. Requests for the same missing page share one build.
+
+Only anonymous public HTML GET responses are cached. API/health/docs, static
+assets, errors, redirects, non-GET requests, credentials/application cookies,
+explicit bypass requests, and responses with Set-Cookie, Vary, private/no-store,
+or no-cache directives are excluded. Supported Cloudflare, analytics, and
+publisher-only cookies do not personalize pages and retain their existing bypass
+rules. Responses report `X-Page-Cache: HIT`, `MISS`, or `BYPASS`.
 
 ```dotenv
 PAGE_CACHE_TTL_SECONDS=86400
 PAGE_CACHE_MAX_ENTRIES=2048
-PAGE_CACHE_MAX_BYTES=67108864
 PAGE_CACHE_MAX_PAGE_BYTES=2097152
 PAGE_CACHE_REFRESH_AHEAD_SECONDS=3600
 PAGE_CACHE_STALE_SECONDS=300
 ```
 
-TTL may be zero to disable caching. Refresh-ahead is capped at the TTL; if omitted,
-it defaults to 10% of the TTL or one hour, whichever is smaller. Stale grace may
-be zero to enforce a hard expiry. Budgets must be positive integers; invalid
-configuration fails at startup. The cache clears on restart/development reload and
-is independent in each worker. Immediate invalidation through the editing API is
-local to its process, so use a single worker for this in-memory setup. Concurrent
-initial requests for the same page share one build; waiting requests reuse the
-completed entry. Different URLs and tenants can build independently. Failed or
-cancelled builds release waiting requests to retry, and an API edit allows a new
-build without waiting for an older render.
+TTL may be zero to disable HTML caching. Refresh-ahead is capped at TTL; it
+defaults to 10% of TTL or one hour, whichever is smaller. Stale grace may be zero.
+Restart after changing settings. Caches are process-local: retain one worker for
+immediate write invalidation and one budget per deployment.
+
+### Diagnostics and invalidation
+
+`app.state.page_cache.stats()` reports lookup hits/misses, LRU evictions,
+oversized rejections, current accounted bytes, and entries. These are cache
+operations, not unique HTTP-request counts: coalesced waiting requests may retry
+lookup. Each repository's public cache `stats()` separates memory hits and disk
+hits, cold misses, background refreshes, disk spills, admission rejections, and
+retained memory/disk bytes. `app.state.cache_resources.stats()` gives shared
+content and disk totals. These internal counters expose no content or secrets;
+no new public diagnostics endpoint is installed.
+
 If application code changes content directly through a repository, call
-`app.state.page_cache.invalidate_content(tenant_id, before, after)` after a successful
-write (`None` for before when creating, or after when deleting). An explicit site-wide
-reset remains available as `invalidate_tenant(tenant_id)`. To clear all entries, use
-`app.state.page_cache.clear()`.
+`app.state.page_cache.invalidate_content(tenant_id, before, after)` after a
+successful write (`None` for before when creating, or after when deleting).
+`invalidate_tenant(tenant_id)` clears one site's HTML; `clear()` clears all HTML.
+Repository writes already invalidate shared content snapshots.
 
 ## Catalog and biography pages
 

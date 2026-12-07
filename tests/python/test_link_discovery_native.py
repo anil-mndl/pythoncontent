@@ -23,7 +23,7 @@ def test_candidate_queries_share_native_snapshot_without_copying_corpus(source, 
         assert len(calls) == 1
         targets = [{'kind': 'biography', 'slug': 'old-person'}] * 100
         assert repository.for_request().link_discovery().validate(targets)['all_valid']
-        assert len(calls) == 2
+        assert len(calls) == 1
     finally:
         repository.close_public_cache()
 
