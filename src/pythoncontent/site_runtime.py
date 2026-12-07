@@ -85,7 +85,20 @@ class SiteRuntimeRegistry:
     cache_resources: CacheResources | None = field(default=None, repr=False)
 
     def __post_init__(self):
-        object.__setattr__(self, '_sites', MappingProxyType(dict(self._sites)))
+        sites = dict(self._sites)
+        owners = {}
+        for site in sites.values():
+            cache = getattr(site.database, '_public_cache', None)
+            owner = getattr(cache, 'resources', None)
+            if owner is not None:
+                owners[id(owner)] = owner
+        owner = self.cache_resources
+        if owner is None and len(owners) == 1:
+            owner = next(iter(owners.values()))
+        if owners and (owner is None or any(candidate is not owner for candidate in owners.values())):
+            raise ValueError('Cached site repositories must share one cache resource owner')
+        object.__setattr__(self, 'cache_resources', owner)
+        object.__setattr__(self, '_sites', MappingProxyType(sites))
 
     @classmethod
     def from_environment(cls, tenants: TenantRegistry, environ: Mapping[str, str] | None = None, *, cache_resources=None):

@@ -129,3 +129,39 @@ def test_targeted_api_read_does_not_wait_for_public_catalog_build(source):
         release.set()
         repo.close_public_cache()
         engine.dispose()
+
+
+def test_injected_real_registry_adopts_its_existing_content_owner(source):
+    from pythoncontent.agent_keys import InMemoryAgentKeyStore
+    from pythoncontent.legacy_database import LegacyPostgresDatabase
+    from pythoncontent.site_runtime import SiteRuntime
+    _, factory, _ = source
+    tenants = TenantRegistry.from_json('[{"id":"default","name":"Site","domains":["testserver"]}]')
+    repo = LegacyPostgresDatabase(factory)
+    registry = SiteRuntimeRegistry({'default':SiteRuntime(tenants.tenants[0],repo,InMemoryAgentKeyStore())})
+    app = create_app(tenants=tenants,site_runtimes=registry,environ={'DATABASE_BACKEND':'postgres'})
+    assert app.state.cache_resources is repo._public_cache.resources
+
+
+def test_injected_real_registry_cannot_silently_bypass_supplied_limits(source):
+    from pythoncontent.agent_keys import InMemoryAgentKeyStore
+    from pythoncontent.legacy_database import LegacyPostgresDatabase
+    from pythoncontent.site_runtime import SiteRuntime
+    _, factory, _ = source
+    tenants = TenantRegistry.from_json('[{"id":"default","name":"Site","domains":["testserver"]}]')
+    repo = LegacyPostgresDatabase(factory)
+    registry = SiteRuntimeRegistry({'default':SiteRuntime(tenants.tenants[0],repo,InMemoryAgentKeyStore())})
+    with pytest.raises(ValueError,match='[Cc]ache'):
+        create_app(tenants=tenants,site_runtimes=registry,environ={'CACHE_MEMORY_MAX_BYTES':'2048',
+                   'PAGE_CACHE_MAX_BYTES':'1024','CONTENT_CACHE_MAX_BYTES':'1024'})
+
+
+def test_duck_registry_must_supply_the_owner_used_by_its_cached_repository(source):
+    from types import SimpleNamespace
+    from pythoncontent.legacy_database import LegacyPostgresDatabase
+    _, factory, _ = source
+    tenants = TenantRegistry.from_json('[{"id":"default","name":"Site","domains":["testserver"]}]')
+    repo = LegacyPostgresDatabase(factory)
+    registry = SimpleNamespace(get=lambda _:SimpleNamespace(database=repo,agent_keys=None,theme='editorial'))
+    with pytest.raises(ValueError,match='[Cc]ache'):
+        create_app(tenants=tenants,site_runtimes=registry,environ={'DATABASE_BACKEND':'postgres'})

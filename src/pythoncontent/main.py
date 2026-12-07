@@ -184,6 +184,11 @@ def create_app(*, tenants=None, site_runtimes=None, environ=None):
         value = env.get('TENANTS', '').strip()
         tenants = TenantRegistry.from_json(value) if value else TenantRegistry.from_json(
             '[{"id":"default","name":"pythoncontent","domains":["localhost","127.0.0.1","::1","testserver"]}]')
+    if site_runtimes is not None:
+        for tenant in tenants.tenants:
+            cache = getattr(site_runtimes.get(tenant.id).database, '_public_cache', None)
+            if cache is not None and getattr(cache, 'resources', None) is not resources:
+                raise ValueError('Supplied cached repositories must share application cache resources')
     integrations = MappingProxyType({
         tenant.id: SiteIntegrations.for_theme(tenant.theme)
         for tenant in tenants.tenants
