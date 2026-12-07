@@ -53,7 +53,6 @@ class PublicCatalog:
         } for document in self._documents), key=lambda item:(item['title'].casefold(), item['kind'], item['slug']))
         self._summary_search = [' '.join(item.values()).casefold() for item in self._summaries]
         self._discovery_metadata = discovery_metadata or {}
-        self._link_discovery = None
         self._editorial_queue = EditorialQueue(editorial_records, popularity_available=popularity_available)
         hits = {}
         if popularity_available:
@@ -71,11 +70,11 @@ class PublicCatalog:
         return self._editorial_queue
 
     def link_discovery(self):
-        if self._link_discovery is None:
-            from pythoncontent.link_discovery import LinkDiscovery
-            aliases = [dict(target, path=path) for path, target in self._aliases.items()]
-            self._link_discovery = LinkDiscovery(self._documents, aliases=aliases, metadata=self._discovery_metadata)
-        return self._link_discovery
+        # This derivative belongs to the current request. Retaining its index
+        # would grow the catalog after its owned graph has been accounted.
+        from pythoncontent.link_discovery import LinkDiscovery
+        aliases = [dict(target, path=path) for path, target in self._aliases.items()]
+        return LinkDiscovery(self._documents, aliases=aliases, metadata=self._discovery_metadata)
 
     def list_content(self, kind=None):
         return deepcopy([document for document in self._documents if kind is None or document['kind'] == kind])
