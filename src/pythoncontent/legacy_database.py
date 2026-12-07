@@ -6,6 +6,7 @@ field records its native dependencies so later Laravel edits immediately win.
 No document/alias store or private account table is queried or reflected.
 """
 from collections.abc import Callable
+from contextlib import contextmanager
 from copy import deepcopy
 from datetime import date, datetime, timedelta
 import hashlib
@@ -16,7 +17,7 @@ import re
 from threading import RLock
 from typing import Any
 
-from sqlalchemy import MetaData, String, Table, delete, func, insert, select, text, update
+from sqlalchemy import Engine, MetaData, String, Table, delete, func, insert, select, text, update
 from sqlalchemy.orm import Session
 
 from pythoncontent.content_schema import CONTENT_MODELS, validated_document
@@ -109,46 +110,87 @@ class LegacyPostgresDatabase:
         self._request_projection = None
         self._public_cache.invalidate()
 
+    @contextmanager
+    def _read_session(self):
+        with self.session_factory() as session:
+            get_bind = getattr(session, 'get_bind', None)
+            bind = get_bind() if get_bind is not None else None
+            if isinstance(bind, Engine) and bind.dialect.name == 'postgresql':
+                # One source snapshot across batched reads. Externally supplied
+                # connections keep their caller-owned transaction/isolation.
+                session.execute(text('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY'))
+            yield session
+
     @_serialized_projection
     def _load_snapshot(self):
-        with self.session_factory() as session:
-            rows = self._read(session)
-            projection = self._project(rows)
-            native = {row['id']: row for row in rows['content']}
-            versions = {}
-            for version in rows['version']:
-                if version.get('status') not in (1, True, '1'):
-                    continue
-                current = versions.get(version['content_id'], {})
-                if (str(version.get('created') or ''), version['id']) > (str(current.get('created') or ''), current.get('id', 0)):
-                    versions[version['content_id']] = version
-            category_aliases = []
-            discovery_metadata = {}
-            editorial_records = []
-            for identifier, document in projection[0]:
-                row = native[identifier]
-                version = versions.get(identifier, {})
-                discovery_metadata[(document['kind'], document['slug'])] = {
-                    'aliases': [str(row.get('uuid') or '').replace('_', ' '), row.get('seoTitle') or ''],
-                    'keywords': [word.strip() for word in plain_text(row.get('keywords')).split(',') if word.strip()],
-                    'published_at': row.get('created'),
-                    'linkable': bool(_Body().finish(version.get('detail') or version.get('markdown'))[0]),
-                }
-                editorial_records.append({
-                    'kind': document['kind'], 'slug': document['slug'],
-                    'title': document.get('title', document.get('name', '')),
-                    'hits': row.get('hits'), 'locked': row.get('locked'), 'no_index': row.get('noIndex'),
-                    'updated_at': document.get('updated', {}).get('date'), 'approved_at': version.get('created'),
-                    'linkable': discovery_metadata[(document['kind'], document['slug'])]['linkable'],
-                })
+        with self._read_session() as session:
+            get_bind = getattr(session, 'get_bind', None)
+            if get_bind is not None and get_bind().dialect.name == 'postgresql':
+                return self._load_streamed_snapshot(session)
+            return self._snapshot_from_rows(self._read(session))
+
+    def _load_streamed_snapshot(self, session):
+        # Retain only the prepared documents, not a second decoded copy of all
+        # seven source tables alongside the old cached catalog during refresh.
+        from pythoncontent.relational_reads import RelationalReader
+        reader = RelationalReader(self, session)
+        projection, category_aliases, editorial_records = [], [], []
+        aliases, discovery_metadata = {}, {}
+        for documents, rows in reader.batches(related=True):
+            projection.extend(documents)
+            metadata, editorial = reader.metadata(documents, rows)
+            discovery_metadata.update(metadata)
+            editorial_records.extend(editorial)
+            for alias in reader.aliases(documents):
+                aliases.setdefault(alias['path'], alias)
+            for identifier, document in documents:
                 if document['kind'] != 'biography':
                     continue
-                category = native.get(native[identifier].get('content_category_id'), {})
+                native = reader.by_id[identifier]
+                category = reader.by_id.get(native.get('content_category_id'), {})
                 if category.get('type') == 'category' and not category.get('deleted_at'):
                     category_aliases.append((category.get('seoUrl'), document['category']))
-            return PublicCatalog(projection, category_aliases=category_aliases, discovery_metadata=discovery_metadata,
-                                 editorial_records=editorial_records,
-                                 popularity_available=self._tables is not None and 'hits' in self._tables['content'].c)
+        return PublicCatalog((projection, list(aliases.values())), category_aliases=category_aliases,
+                             discovery_metadata=discovery_metadata, editorial_records=editorial_records,
+                             popularity_available='hits' in self._tables['content'].c)
+
+    def _snapshot_from_rows(self, rows):
+        projection = self._project(rows)
+        native = {row['id']: row for row in rows['content']}
+        versions = {}
+        for version in rows['version']:
+            if version.get('status') not in (1, True, '1'):
+                continue
+            current = versions.get(version['content_id'], {})
+            if (str(version.get('created') or ''), version['id']) > (str(current.get('created') or ''), current.get('id', 0)):
+                versions[version['content_id']] = version
+        category_aliases = []
+        discovery_metadata = {}
+        editorial_records = []
+        for identifier, document in projection[0]:
+            row = native[identifier]
+            version = versions.get(identifier, {})
+            discovery_metadata[(document['kind'], document['slug'])] = {
+                'aliases': [str(row.get('uuid') or '').replace('_', ' '), row.get('seoTitle') or ''],
+                'keywords': [word.strip() for word in plain_text(row.get('keywords')).split(',') if word.strip()],
+                'published_at': row.get('created'),
+                'linkable': bool(_Body().finish(version.get('detail') or version.get('markdown'))[0]),
+            }
+            editorial_records.append({
+                'kind': document['kind'], 'slug': document['slug'],
+                'title': document.get('title', document.get('name', '')),
+                'hits': row.get('hits'), 'locked': row.get('locked'), 'no_index': row.get('noIndex'),
+                'updated_at': document.get('updated', {}).get('date'), 'approved_at': version.get('created'),
+                'linkable': discovery_metadata[(document['kind'], document['slug'])]['linkable'],
+            })
+            if document['kind'] != 'biography':
+                continue
+            category = native.get(native[identifier].get('content_category_id'), {})
+            if category.get('type') == 'category' and not category.get('deleted_at'):
+                category_aliases.append((category.get('seoUrl'), document['category']))
+        return PublicCatalog(projection, category_aliases=category_aliases, discovery_metadata=discovery_metadata,
+                             editorial_records=editorial_records,
+                             popularity_available=self._tables is not None and 'hits' in self._tables['content'].c)
 
     def _snapshot(self):
         if self._request_scope and self._request_projection is not None:
@@ -224,7 +266,6 @@ class LegacyPostgresDatabase:
         # Editorial fields without a Laravel equivalent have no native dependency.
         return None
 
-    @_serialized_projection
     def _project(self, rows, *, canonical=None, selected_ids=None):
         conversion = convert_legacy(rows, canonical=canonical, selected_ids=selected_ids)
         candidates = sorted((row for row in rows['content'] if _public(row) and row.get('type') in {'biography', 'static', 'article', 'product'} and (selected_ids is None or row['id'] in selected_ids)), key=lambda row: row['id'])
@@ -261,7 +302,7 @@ class LegacyPostgresDatabase:
         return result, conversion.aliases
 
     def ping(self):
-        with self.session_factory() as session:
+        with self._read_session() as session:
             session.execute(select(self._reflect(session)['content'].c.id).limit(1))
         return True
 
@@ -271,7 +312,7 @@ class LegacyPostgresDatabase:
         if self._public_request:
             return self._snapshot().list_content(kind)
         from pythoncontent.relational_reads import RelationalReader
-        with self.session_factory() as session:
+        with self._read_session() as session:
             reader = RelationalReader(self, session)
             return [document for documents, _ in reader.batches(kind, related=True) for _, document in documents]
 
@@ -286,7 +327,7 @@ class LegacyPostgresDatabase:
             return self._snapshot().editorial_queue()
         from pythoncontent.relational_reads import RelationalReader
         from pythoncontent.editorial_queue import EditorialQueue
-        with self.session_factory() as session:
+        with self._read_session() as session:
             reader = RelationalReader(self, session)
             if 'hits' not in self._tables['content'].c:
                 return EditorialQueue([], popularity_available=False)
@@ -301,7 +342,7 @@ class LegacyPostgresDatabase:
         if self._public_request:
             return self._snapshot().get_content(kind, slug)
         from pythoncontent.relational_reads import RelationalReader
-        with self.session_factory() as session:
+        with self._read_session() as session:
             return RelationalReader(self, session).get(kind, slug)[1]
 
     def get_alias(self, path):
@@ -309,7 +350,7 @@ class LegacyPostgresDatabase:
         if self._public_request:
             return self._snapshot().get_alias(path)
         from pythoncontent.relational_reads import RelationalReader
-        with self.session_factory() as session:
+        with self._read_session() as session:
             reader = RelationalReader(self, session)
             for alias in reader.aliases((identifier, None) for identifier in reader.slugs):
                 if alias['path'] == path:
@@ -332,7 +373,7 @@ class LegacyPostgresDatabase:
         if self._public_request:
             return self._catalog().browse(**options)
         from pythoncontent.relational_reads import RelationalReader
-        with self.session_factory() as session:
+        with self._read_session() as session:
             return RelationalReader(self, session).browse(**options)
 
     def browse_recent(self, *, page_size=20):
@@ -345,7 +386,7 @@ class LegacyPostgresDatabase:
         if self._public_request:
             return self._catalog().list_content_summaries(kind, query, page, page_size)
         from pythoncontent.relational_reads import RelationalReader
-        with self.session_factory() as session:
+        with self._read_session() as session:
             return RelationalReader(self, session).summaries(kind, query, page, page_size)
 
     def get_by_slug(self, slug):

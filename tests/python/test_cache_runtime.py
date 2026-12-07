@@ -5,6 +5,7 @@ from pythoncontent.cache_resources import CacheResources, CacheSettings, MiB
 from pythoncontent.main import create_app
 from pythoncontent.site_runtime import SiteRuntimeRegistry
 from pythoncontent.tenancy import TenantRegistry
+from test_legacy_database import source
 
 
 def test_application_uses_supplied_cache_environment():
@@ -39,3 +40,92 @@ def test_all_site_and_request_views_share_one_content_budget_and_build_gate():
             assert repo.for_public_request()._public_cache.resources is resources
     finally:
         registry.close()
+
+
+def test_catalog_builds_share_a_reentrant_application_gate():
+    from concurrent.futures import ThreadPoolExecutor
+    from contextlib import nullcontext
+    from threading import Event, Lock
+    from pythoncontent.legacy_database import LegacyPostgresDatabase
+    from pythoncontent.read_cache import PublicReadCache
+
+    owner = CacheResources(CacheSettings())
+    entered, second_started, release = Event(), Event(), Event()
+    lock = Lock()
+    active = [0, 0]
+    calls = []
+    class Source(LegacyPostgresDatabase):
+        def _read(self, session):
+            with lock:
+                calls.append(1)
+                active[0] += 1
+                active[1] = max(active)
+                first = len(calls) == 1
+            try:
+                if first:
+                    entered.set()
+                    assert release.wait(timeout=3)
+                return {name:[] for name in ('content','version','attribute','attributekey','image','tag','content_tag')}
+            finally:
+                with lock:
+                    active[0] -= 1
+    repositories = [Source(nullcontext, read_cache=PublicReadCache(resources=owner)) for _ in range(2)]
+    def second():
+        second_started.set()
+        return repositories[1]._load_snapshot()
+    try:
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            first = pool.submit(repositories[0]._load_snapshot)
+            assert entered.wait(timeout=2)
+            other = pool.submit(second)
+            assert second_started.wait(timeout=2)
+            release.set()
+            assert first.result(timeout=3).list_content() == []
+            assert other.result(timeout=3).list_content() == []
+        assert len(calls) == 2
+        assert active[1] == 1
+    finally:
+        release.set()
+        for repository in repositories:
+            repository.close_public_cache()
+
+
+def test_targeted_api_read_does_not_wait_for_public_catalog_build(source):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    from sqlalchemy.pool import StaticPool
+    from pythoncontent.legacy_database import LegacyPostgresDatabase
+
+    origin, _, _ = source
+    engine = create_engine('sqlite://',poolclass=StaticPool,connect_args={'check_same_thread':False})
+    with origin.connect() as first, engine.connect() as second:
+        first.connection.driver_connection.backup(second.connection.driver_connection)
+    entered, release, api_done = Event(), Event(), Event()
+    class Source(LegacyPostgresDatabase):
+        def _read(self, session):
+            entered.set()
+            assert release.wait(timeout=3)
+            return {name:[] for name in ('content','version','attribute','attributekey','image','tag','content_tag')}
+    repo = Source(sessionmaker(engine))
+    def read_api():
+        try:
+            return repo.for_request().get_by_slug('old-person')
+        finally:
+            api_done.set()
+    try:
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            build = pool.submit(repo._load_snapshot)
+            assert entered.wait(timeout=2)
+            api = pool.submit(read_api)
+            try:
+                assert api_done.wait(timeout=1), 'A targeted API query waited for an unrelated public cache rebuild'
+            finally:
+                release.set()
+            assert api.result(timeout=3)['name'] == 'Old Person'
+            assert build.result(timeout=3).list_content() == []
+    finally:
+        release.set()
+        repo.close_public_cache()
+        engine.dispose()

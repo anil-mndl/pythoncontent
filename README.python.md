@@ -360,8 +360,12 @@ Public website pages share a prepared catalog. Startup warms it before readiness
 set warmup to false to load it lazily. A public read after five minutes can serve
 the existing catalog while one background worker refreshes it. Failed refreshes
 back off for 30 seconds without extending the original one-day stale window.
-Full projection work is serialized per application to limit concurrent build
-pressure. Shutdown drains background work before disposing database pools.
+Website catalog construction reads source rows in small batches instead of
+loading seven complete source tables at once. Full catalog builds are serialized
+per application; targeted API reads do not wait for those background builds.
+PostgreSQL read operations use a read-only repeatable-read transaction so batched
+results share one database snapshot. Externally supplied connections retain their
+caller-owned transaction/isolation. Shutdown drains background work before disposing database pools.
 
 A catalog that does not fit its memory allocation is kept in a private temporary
 disk snapshot, bounded by the shared disk allocation. Disk hits avoid another

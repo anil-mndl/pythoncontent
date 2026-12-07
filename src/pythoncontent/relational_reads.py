@@ -5,6 +5,7 @@ needs lightweight headings; document bodies/facts/images are fetched only for th
 requested records and their related cards, or in bounded batches for searches.
 """
 from itertools import islice
+from collections import defaultdict
 
 from sqlalchemy import func, or_, select, true
 from sqlalchemy.dialects.postgresql import JSONB
@@ -12,7 +13,6 @@ from sqlalchemy.dialects.postgresql import JSONB
 from pythoncontent.database import _summary_page, _validate_summary_options
 from pythoncontent.catalog import CatalogPage, card_payload, search_terms, searchable_text
 from pythoncontent.legacy_documents import _Body, _clean, _text, canonical_slugs
-from pythoncontent.editorial_queue import EditorialQueue
 from pythoncontent.link_discovery import CandidateRequest, LinkDiscovery, ValidationRequest, plain_text
 
 PUBLIC_TYPES = {'biography', 'static', 'article', 'product'}
@@ -40,6 +40,11 @@ class RelationalReader:
         self.candidates = [row for row in self.headings if _public(row) and row.get('type') in PUBLIC_TYPES]
         self.slugs = canonical_slugs(self.candidates)
         self.identities = {(_kind(row), self.slugs[row['id']]): row['id'] for row in self.candidates}
+        self._category_names = {}
+        self._category_members = defaultdict(list)
+        for row in self.candidates:
+            if row['type'] == 'biography':
+                self._category_members[self._category(row)].append(row['id'])
 
     def _fetch(self, name, condition):
         table = self.tables[name]
@@ -52,8 +57,11 @@ class RelationalReader:
         return [dict(row) for row in self.session.execute(select(table).where(condition).order_by(*table.primary_key.columns)).mappings()]
 
     def _category(self, row):
-        category = self.by_id.get(row.get('content_category_id'), {})
-        return (_text(category.get('title')) if not category.get('deleted_at') else '') or 'Other'
+        identifier = row.get('content_category_id')
+        if identifier not in self._category_names:
+            category = self.by_id.get(identifier, {})
+            self._category_names[identifier] = (_text(category.get('title')) if not category.get('deleted_at') else '') or 'Other'
+        return self._category_names[identifier]
 
     def _selection(self, identifiers, related):
         identifiers = set(identifiers)
@@ -63,8 +71,7 @@ class RelationalReader:
                 if _kind(target) != 'biography':
                     continue
                 category = self._category(target)
-                neighbors = (row['id'] for row in self.candidates
-                             if row['id'] != identifier and row['type'] == 'biography' and self._category(row) == category)
+                neighbors = (other for other in self._category_members[category] if other != identifier)
                 identifiers.update(islice(neighbors, 3))
         return identifiers
 
@@ -172,6 +179,8 @@ class RelationalReader:
             if row['id'] not in wanted or not row.get('seoUrl'):
                 continue
             kind, old = _kind(row), _clean(row['seoUrl'])
+            if not old:
+                continue
             paths = (f'/biography/{old}', f'/{old}') if kind == 'biography' else (f'/{old}', f'/{row["type"]}/{old}')
             aliases.extend({'kind':kind,'slug':self.slugs[row['id']],'path':path} for path in paths)
         return aliases
@@ -185,7 +194,7 @@ class RelationalDiscovery:
     def candidates(self, queries, *, types=('biography', 'article'), source=None, limit=10, origin=''):
         request = CandidateRequest(queries=queries, types=list(types), source=source, limit=limit)
         best = []
-        with self.repository.session_factory() as session:
+        with self.repository._read_session() as session:
             reader = RelationalReader(self.repository, session)
             for documents, rows in reader.batches():
                 metadata, _ = reader.metadata(documents, rows)
@@ -201,7 +210,7 @@ class RelationalDiscovery:
     def validate(self, targets, *, source=None, origin=''):
         request = ValidationRequest(targets=targets, source=source)
         documents, metadata = [], {}
-        with self.repository.session_factory() as session:
+        with self.repository._read_session() as session:
             reader = RelationalReader(self.repository, session)
             identifiers = [reader.identities[(target.kind, target.slug)] for target in request.targets
                            if (target.kind, target.slug) in reader.identities]

@@ -181,6 +181,28 @@ def test_postgres_native_transport_preserves_metadata_across_api_and_public_read
                 repo.create_content(payload)
                 assert repo.for_request().get_content(payload['kind'],payload['slug']) == payload
                 assert repo._load_snapshot().get_content(payload['kind'],payload['slug']) == payload
+                # Cross a batch boundary with native rows that have no Python
+                # presentation overrides, exercising related cards and duplicate
+                # legacy alias precedence in the streamed catalog.
+                native_content = repo._tables['content']
+                category_id = connection.execute(native_content.select().where(native_content.c.seoUrl == payload['slug'])).mappings().one()['content_category_id']
+                for number in range(40):
+                    slug = 'duplicate-slug' if number in (0,39) else f'source-{number}'
+                    identifier = connection.execute(insert(native_content).values(type='biography',seoUrl=slug,title=f'Source {number}',published=1,content_category_id=category_id)).inserted_primary_key[0]
+                    connection.execute(insert(repo._tables['version']).values(content_id=identifier,status=1,summary=f'Summary {number}',detail=f'<p>Body {number}.</p>'))
+                with repo.session_factory() as session:
+                    reference = repo._snapshot_from_rows(repo._read(session))
+                streamed = repo._load_snapshot()
+                assert streamed.list_content() == reference.list_content()
+                assert streamed.category_counts() == reference.category_counts()
+                assert streamed.get_alias('/duplicate-slug') == reference.get_alias('/duplicate-slug')
+                with repo.session_factory() as session:
+                    baseline, _ = repo._project(repo._read(session))
+                assert baseline[0][1] == payload
+                def no_aggregate(session):
+                    pytest.fail('PostgreSQL catalog construction loaded all source tables at once')
+                repo._read = no_aggregate
+                assert repo._load_snapshot().get_content(payload['kind'],payload['slug']) == payload
             finally:
                 transaction.rollback()
     finally:
@@ -193,3 +215,60 @@ def test_fresh_alias_lookup_does_not_build_catalog(source, monkeypatch):
     forbid_catalog_rebuilds(monkeypatch)
     assert repo.for_request().get_alias('/old-person') == {'kind':'biography','slug':'old-person'}
     assert repo.for_request().get_alias('/api/does-not-exist') is None
+
+
+def test_streamed_catalog_does_not_invent_aliases_for_blank_legacy_slug(source):
+    engine, factory, tables = source
+    with engine.begin() as connection:
+        connection.execute(update(tables['content']).values(seoUrl='   '))
+    repo = LegacyPostgresDatabase(factory)
+    reference = repo._load_snapshot()
+    with repo.session_factory() as session:
+        streamed = repo._load_streamed_snapshot(session)
+    assert streamed.get_alias('/') == reference.get_alias('/') is None
+    assert streamed.get_alias('/biography/') == reference.get_alias('/biography/') is None
+
+
+def test_postgres_streamed_catalog_uses_one_snapshot_across_concurrent_updates(monkeypatch):
+    import os
+    from uuid import uuid4
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    from pythoncontent.legacy_schema import legacy_metadata
+    from pythoncontent.relational_reads import RelationalReader
+
+    url = os.environ.get('TEST_DIRECT_POSTGRES_URL')
+    if not url:
+        pytest.skip('Set TEST_DIRECT_POSTGRES_URL for local PostgreSQL verification')
+    engine = create_engine(url,connect_args={'connect_timeout':3})
+    prefix = 'cache_test_' + uuid4().hex[:12] + '_'
+    metadata = legacy_metadata(prefix)
+    repo = None
+    try:
+        with engine.begin() as connection:
+            metadata.create_all(connection)
+            connection.execute(insert(metadata.tables[prefix+'content']),[
+                dict(id=i,type='biography',seoUrl=f'source-{i}',title=f'Source {i}',published=1)
+                for i in range(1,41)])
+            connection.execute(insert(metadata.tables[prefix+'version']),[
+                dict(content_id=i,status=1,summary='Original',detail='<p>Body.</p>') for i in range(1,41)])
+        original = RelationalReader.batches
+        changed = []
+        def concurrent_update(reader, *args, **kwargs):
+            for batch in original(reader,*args,**kwargs):
+                yield batch
+                if not changed:
+                    with engine.begin() as connection:
+                        connection.execute(update(metadata.tables[prefix+'version']).values(summary='Changed'))
+                    changed.append(True)
+        monkeypatch.setattr(RelationalReader,'batches',concurrent_update)
+        repo = LegacyPostgresDatabase(sessionmaker(engine),table_prefix=prefix)
+        snapshot = repo._load_snapshot()
+        assert len(snapshot.list_content()) == 40
+        assert {document['summary'] for document in snapshot.list_content()} == {'Original'}
+        assert {document['summary'] for document in repo._load_snapshot().list_content()} == {'Changed'}
+    finally:
+        if repo is not None:
+            repo.close_public_cache()
+        metadata.drop_all(engine)
+        engine.dispose()
