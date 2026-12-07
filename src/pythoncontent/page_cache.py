@@ -7,6 +7,7 @@ import math
 import logging
 import os
 import re
+import sys
 from threading import RLock
 import time
 from typing import Callable
@@ -27,6 +28,9 @@ DEFAULT_MAX_BYTES = 32 * 1024**2
 # (page, expiry, size) tuple, float deadline and integer size for each entry.
 # This exceeds their combined one-entry allocation on supported CPython.
 _ENTRY_OVERHEAD = 512
+# Leave 128 bytes per entry for its record/deadline/size objects. A mapping
+# that retains more than its remaining reserve must release its old capacity.
+_ENTRY_MAPPING_ALLOWANCE = _ENTRY_OVERHEAD - 128
 logger = logging.getLogger(__name__)
 
 
@@ -128,10 +132,20 @@ class PageCache:
     def enabled(self) -> bool:
         return self.ttl_seconds > 0
 
+    def _compact_entries(self):
+        # OrderedDict.pop() releases nodes but keeps its high-water hash table.
+        # Check the allocation in O(1); rebuild only after enough removals (or
+        # churn) exhaust its per-entry reserve, preserving the current LRU order.
+        if not self._entries:
+            self._entries.clear()
+        elif sys.getsizeof(self._entries) > len(self._entries) * _ENTRY_MAPPING_ALLOWANCE:
+            self._entries = OrderedDict(self._entries)
+
     def _remove(self, key: CacheKey, *, eviction: bool = False):
         self._total_bytes -= self._entries.pop(key)[2]
         if eviction:
             self._counters["evictions"] += 1
+        self._compact_entries()
 
     def _expire(self, now: float):
         for key, (_, expires_at, _) in tuple(self._entries.items()):
@@ -186,6 +200,7 @@ class PageCache:
                 self._remove(victim, eviction=True)
             self._entries[key] = page, now + self.ttl_seconds, size
             self._total_bytes += size
+            self._compact_entries()
             return True
 
     def stats(self) -> dict[str, int]:

@@ -117,6 +117,102 @@ def test_exact_retained_size_limit_accepts_equal_size_and_rejects_one_byte_less(
     assert cache.stats()["current_bytes"] == cache.stats()["entries"] == 0
 
 
+@pytest.fixture
+def churned_cache():
+    now = [0.0]
+    cache = PageCache(max_bytes=1024**2, ttl_seconds=5, stale_seconds=0,
+                      clock=lambda: now[0])
+    # Exceed the byte limit repeatedly so the OrderedDict grows/churns its
+    # allocation, rather than testing only a pristine one-entry container.
+    for index in range(2048):
+        cache_key = key(path=b"/biography/person", query=str(index).encode())
+        assert cache.store(cache_key, CachedPage(200, (), b"x"), 0)
+    assert cache.stats()["entries"] > 100
+    return cache, now
+
+
+def page_filling_budget(cache, cache_key, occupied_bytes=0):
+    probe = CachedPage(200, (), b"x")
+    body_size = cache.max_bytes - occupied_bytes - cache_module._entry_size(cache_key, probe) + 1
+    response = CachedPage(200, (), b"x" * body_size)
+    assert cache_module._entry_size(cache_key, response) + occupied_bytes == cache.max_bytes
+    return response
+
+
+@pytest.mark.parametrize("removal", ["tenant", "content", "expire-store", "expire-lookup"])
+@pytest.mark.parametrize("keep_survivor", [False, True])
+def test_bulk_removal_reclaims_mapping_capacity_before_near_limit_admission(churned_cache, removal, keep_survivor):
+    cache, now = churned_cache
+    survivor = key(tenant="beta", path=b"/survivor")
+    occupied_bytes = 0
+    if keep_survivor:
+        now[0] = 2
+        assert put(cache, survivor, CachedPage(200, (), b"survivor"))
+        occupied_bytes = cache._entries[survivor][2]
+    if removal == "tenant":
+        cache.invalidate_tenant("alpha")
+    elif removal == "content":
+        document = {"kind": "biography", "slug": "person", "category": "Other"}
+        cache.invalidate_content("alpha", document, document)
+    else:
+        now[0] = 5
+        if removal == "expire-lookup":
+            for cache_key in tuple(cache._entries):
+                if cache_key[0] == "alpha":
+                    assert cache.lookup(cache_key)[0] is None
+    if removal != "expire-store":
+        assert cache.stats()["entries"] == int(keep_survivor)
+        if keep_survivor:
+            assert graph_size(cache._entries) <= cache.stats()["current_bytes"]
+        else:
+            assert sys.getsizeof(cache._entries) == sys.getsizeof(OrderedDict())
+
+    huge_key = key(tenant="gamma", path=b"/huge")
+    response = page_filling_budget(cache, huge_key, occupied_bytes)
+    assert put(cache, huge_key, response)
+    assert cache.stats()["current_bytes"] == cache.max_bytes
+    assert graph_size(cache._entries) <= cache.stats()["current_bytes"]
+    assert cache.stats()["entries"] == 1 + int(keep_survivor)
+    if keep_survivor:
+        assert cache.lookup(survivor)[0].body == b"survivor"
+
+
+@pytest.mark.parametrize("replacement", [False, True])
+@pytest.mark.parametrize("keep_survivor", [False, True])
+def test_lru_eviction_and_replacement_reclaim_mapping_capacity(churned_cache, replacement, keep_survivor):
+    cache, _ = churned_cache
+    huge_key = next(reversed(cache._entries)) if replacement else key(path=b"/huge")
+    survivor = key(tenant="beta", path=b"/survivor")
+    occupied_bytes = 0
+    if keep_survivor:
+        assert put(cache, survivor, CachedPage(200, (), b"survivor"))
+        occupied_bytes = cache._entries[survivor][2]
+    response = page_filling_budget(cache, huge_key, occupied_bytes)
+    assert put(cache, huge_key, response)
+    assert cache.stats()["current_bytes"] == cache.max_bytes
+    assert graph_size(cache._entries) <= cache.stats()["current_bytes"]
+    assert cache.stats()["entries"] == 1 + int(keep_survivor)
+    if keep_survivor:
+        assert cache.lookup(survivor)[0].body == b"survivor"
+
+
+def test_hot_hits_and_one_removal_do_not_rebuild_a_well_covered_mapping(churned_cache):
+    cache, _ = churned_cache
+    entries = cache._entries
+    hot = next(iter(entries))
+    for _ in range(10):
+        assert cache.lookup(hot)[0] is not None
+        assert cache._entries is entries
+    # Target only one page among a large number of live entries. Reclaiming
+    # capacity must be occasional, rather than a full copy on every removal.
+    document = {"kind": "article", "slug": "target"}
+    target = key(path=b"/article/target")
+    assert put(cache, target, CachedPage(200, (), b"target"))
+    cache.invalidate_content("alpha", document, document)
+    assert cache._entries is entries
+    assert cache.lookup(hot)[0] is not None
+
+
 def test_oversized_metadata_rejection_keeps_useful_pages_and_lru_order():
     response = page(b"small")
     cache_key = key(path=b"/one")
